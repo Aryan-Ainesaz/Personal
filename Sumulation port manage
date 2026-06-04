@@ -1,0 +1,692 @@
+"""
+PortfolioLab — Investment Portfolio Simulation
+===============================================
+A terminal-based portfolio management simulation.
+Students research stocks, calculate ratios & CAPM,
+build a $50M portfolio, and simulate 1-year returns.
+
+Run:  python portfolio_lab.py
+"""
+
+import random
+import math
+import os
+import sys
+from dataclasses import dataclass, field
+from typing import Optional
+
+# ── Try to use rich for pretty output, fall back to plain text ──
+try:
+    from rich.console import Console
+    from rich.table import Table
+    from rich.panel import Panel
+    from rich.columns import Columns
+    from rich import box
+    from rich.text import Text
+    RICH = True
+    console = Console()
+except ImportError:
+    RICH = False
+    class Console:
+        def print(self, *args, **kwargs): print(*args)
+    console = Console()
+
+# ═══════════════════════════════════════════════════════════════
+# CONSTANTS
+# ═══════════════════════════════════════════════════════════════
+STARTING_CAPITAL = 50_000_000   # $50M
+MAX_STOCKS = 5                  # Max stocks per portfolio
+RESEARCH_MINS = 15              # Research phase time
+ALLOCATION_MINS = 6             # Allocation phase time
+RF = 0.0525                     # Risk-free rate (Fed rate)
+RM = 0.10                       # Expected market return (S&P 500 avg)
+MARKET_RETURN = 0.105           # Simulated market return (with noise added later)
+
+
+# ═══════════════════════════════════════════════════════════════
+# DATA STRUCTURES
+# ═══════════════════════════════════════════════════════════════
+@dataclass
+class Stock:
+    ticker: str
+    name: str
+    sector: str
+    price: float
+    ret_1y: float               # 1-year trailing return %
+    beta: float
+    pe: Optional[float]
+    pb: Optional[float]
+    peg: Optional[float]
+    ev_ebitda: Optional[float]
+    de: Optional[float]         # Debt/Equity
+    roe: Optional[float]
+    current_ratio: Optional[float]
+    quick_ratio: Optional[float]
+    dividend_yield: float
+    interest_coverage: Optional[float]
+    hist_returns: list          # Last 6 years annual returns %
+    description: str
+
+    def capm_expected_return(self) -> float:
+        """E(R) = Rf + Beta * (Rm - Rf)"""
+        return RF + self.beta * (RM - RF)
+
+    def risk_signal(self) -> str:
+        """Simple risk summary based on key ratios."""
+        risks = []
+        if self.beta and self.beta > 1.5:
+            risks.append("HIGH BETA")
+        if self.de and self.de > 2.0:
+            risks.append("HIGH DEBT")
+        if self.interest_coverage and self.interest_coverage < 2.0:
+            risks.append("LOW INT. COVERAGE")
+        if self.current_ratio and self.current_ratio < 0.8:
+            risks.append("LIQUIDITY RISK")
+        if not risks:
+            return "LOW-MODERATE RISK"
+        return " | ".join(risks)
+
+
+@dataclass
+class PortfolioEntry:
+    stock: Stock
+    weight_pct: float           # % of portfolio
+    capm_input: float           # Student's manually calculated CAPM
+    capital: float              # Computed: weight * 50M
+    simulated_return: float = 0.0
+    end_value: float = 0.0
+
+
+@dataclass
+class Portfolio:
+    analyst_name: str
+    team: str
+    stocks: list = field(default_factory=list)      # list[PortfolioEntry]
+    total_return: float = 0.0
+    end_value: float = 0.0
+    beat_market: bool = False
+
+
+# ═══════════════════════════════════════════════════════════════
+# STOCK DATABASE
+# ═══════════════════════════════════════════════════════════════
+STOCKS = [
+    Stock("AAPL","Apple Inc.","Technology",185.50,48.2,1.24,29.1,47.2,2.1,22.3,1.51,147.9,1.07,0.99,0.54,25.3,
+          [-3.1,26.2,31.5,48.2,-5.8,22.1],
+          "Apple designs consumer electronics, software and services. Revenue increasingly driven by Services (App Store, iCloud, Apple Pay). Strong brand moat. Faces EU/US regulatory scrutiny over App Store policies. iPhone accounts for ~52% of revenue."),
+    Stock("MSFT","Microsoft Corp.","Technology",415.20,56.8,0.89,36.4,13.2,2.4,26.1,0.37,38.5,1.77,1.71,0.72,42.1,
+          [38.0,43.0,27.3,56.8,-28.0,40.7],
+          "Microsoft leads in cloud computing (Azure, #2 globally), productivity software (Office 365) and gaming (Xbox). Strong recurring revenue. Key AI beneficiary via OpenAI partnership. Azure growing ~28% YoY."),
+    Stock("GOOGL","Alphabet Inc.","Technology",175.30,58.4,1.05,25.3,6.9,1.4,16.8,0.06,27.4,2.09,2.01,0.0,51.2,
+          [9.0,65.3,36.5,58.4,-39.1,46.0],
+          "Alphabet owns Google, YouTube, Waymo and DeepMind. Advertising is core revenue driver. Google Cloud growing rapidly. Faces AI disruption risk to core search. Holds $100B+ cash — strong balance sheet."),
+    Stock("AMZN","Amazon.com Inc.","Consumer Disc.",198.70,80.9,1.15,78.2,9.1,2.8,19.4,0.52,12.3,1.05,0.82,0.0,8.4,
+          [-2.4,2.4,76.4,80.9,-49.6,50.0],
+          "Amazon operates e-commerce, AWS (cloud, #1 globally), Prime Video and advertising. AWS is the primary profit driver. Retail margins thin but improving. Advertising business growing rapidly."),
+    Stock("NVDA","NVIDIA Corp.","Technology",875.40,238.9,1.72,65.8,38.2,1.2,49.3,0.41,69.2,4.17,3.88,0.03,71.4,
+          [122.2,125.5,238.9,100.0,-50.3,82.5],
+          "NVIDIA makes GPUs and AI chips (H100/A100). Dominant AI infrastructure play — near-monopoly on high-end AI training chips. Revenue grew 265% YoY. Risks: China export restrictions, customer concentration, cyclicality."),
+    Stock("META","Meta Platforms","Technology",502.30,194.1,1.33,26.8,8.5,1.0,17.3,0.15,33.5,2.68,2.62,0.40,48.9,
+          [-1.6,23.2,194.1,138.2,-64.2,46.0],
+          "Meta owns Facebook, Instagram, WhatsApp and Threads. Advertising is core revenue. Underwent major 'Year of Efficiency' cost-cutting in 2023. VR/AR through Quest headsets is a long-term bet. Strong free cash flow."),
+    Stock("TSLA","Tesla Inc.","Consumer Disc.",248.50,-3.8,2.10,62.4,11.8,3.2,40.2,0.08,19.2,1.73,1.37,0.0,22.1,
+          [743.4,-65.0,-3.8,101.8,-65.0,12.0],
+          "Tesla makes EVs, energy storage and solar. EV market share leader but facing Chinese OEM competition. FSD (Full Self-Driving) is an optionality bet. Elon Musk's external activities introduce headline risk."),
+    Stock("JPM","JPMorgan Chase","Financials",198.90,27.5,1.06,12.1,1.9,1.8,8.2,1.22,15.8,None,None,2.36,None,
+          [1.3,27.1,22.9,27.5,-13.3,26.6],
+          "JPMorgan is the largest US bank by assets. Revenue from investment banking, consumer banking and asset management. Acquired First Republic Bank in 2023. Benefiting from higher interest rates. CEO Jamie Dimon is highly respected."),
+    Stock("BAC","Bank of America","Financials",37.80,13.4,1.30,12.8,1.1,1.4,7.1,1.07,9.1,None,None,2.65,None,
+          [-13.0,5.5,5.3,13.4,-24.5,2.1],
+          "Bank of America is a diversified financial institution with consumer banking, Merrill Lynch wealth management and global markets. Has a significant unrealised bond loss portfolio — key risk. Digital banking growing strongly."),
+    Stock("JNJ","Johnson & Johnson","Healthcare",157.20,-10.5,0.56,15.6,5.2,2.8,12.3,0.44,33.5,1.12,0.92,2.97,18.4,
+          [16.3,-2.3,-6.7,-10.5,-0.9,17.5],
+          "J&J is a diversified healthcare company (pharma, MedTech) after spinning off Kenvue. Key products: Darzalex, Stelara, surgical robots. Faces ongoing talc litigation. Dividend Aristocrat — 61 consecutive years of increases."),
+    Stock("LLY","Eli Lilly","Healthcare",792.40,148.3,0.42,105.2,57.4,2.3,53.1,1.24,55.8,1.28,1.09,0.67,22.4,
+          [59.7,34.7,148.3,60.5,3.6,48.9],
+          "Eli Lilly produces Mounjaro/Zepbound (GLP-1 obesity/diabetes drugs) driving enormous growth. The obesity drug market could be worth $100B+. Also has Alzheimer's drug Donanemab in pipeline. Premium valuation reflects massive growth runway."),
+    Stock("PFE","Pfizer Inc.","Healthcare",28.40,-41.9,0.59,14.0,1.5,2.1,7.8,0.65,10.6,1.01,0.71,6.11,8.3,
+          [6.4,60.0,21.7,-41.9,-10.4,-12.3],
+          "Pfizer revenue collapsed post-COVID as Paxlovid/vaccine demand fell. Acquired Seagen for $43B for oncology pipeline. High dividend yield attracts income investors but payout sustainability is questioned."),
+    Stock("XOM","Exxon Mobil","Energy",109.30,15.6,0.89,13.8,2.1,2.4,7.2,0.22,15.4,1.49,1.14,3.41,22.8,
+          [36.6,87.0,-0.2,15.6,-30.3,7.1],
+          "ExxonMobil is the largest US oil major. Acquired Pioneer Natural Resources for $60B. Strong free cash flow enables buybacks and dividends. Long-term risk from energy transition, though oil demand expected strong for a decade."),
+    Stock("CVX","Chevron Corp.","Energy",154.20,-15.8,0.95,13.2,1.7,2.1,6.1,0.14,13.3,1.58,1.23,4.16,19.4,
+          [26.0,65.8,-14.4,-15.8,-22.4,1.1],
+          "Chevron is a major integrated oil and gas company. Announced $53B acquisition of Hess (pending regulatory approval). Strong balance sheet. Dividend grower — 35+ consecutive years. FTC scrutiny of Hess deal is near-term risk."),
+    Stock("WMT","Walmart Inc.","Consumer Staples",67.40,26.5,0.53,28.4,7.8,3.5,14.2,0.69,27.8,0.82,0.27,1.33,12.8,
+          [7.7,15.8,6.4,26.5,-0.5,4.3],
+          "Walmart is the world's largest retailer with growing e-commerce and advertising businesses. Benefits from scale and pricing power during inflation. Membership and advertising are high-margin growth drivers."),
+    Stock("COST","Costco Wholesale","Consumer Staples",889.50,50.8,0.78,51.2,15.8,3.6,27.4,0.28,31.2,1.02,0.44,0.58,31.7,
+          [11.6,51.5,6.3,50.8,-19.3,25.8],
+          "Costco operates a membership-based warehouse model with 92%+ renewal rate — highly predictable recurring revenue. Kirkland Signature private label drives strong margins. Premium valuation reflects exceptional business model quality."),
+    Stock("V","Visa Inc.","Financials",278.40,24.5,0.94,30.2,13.8,2.0,22.4,0.52,46.4,1.42,1.40,0.77,39.1,
+          [10.5,18.7,-3.7,24.5,-3.5,14.8],
+          "Visa operates the world's largest electronic payments network. Asset-light with ~67% net margin. Benefits from global growth in cashless payments. Not exposed to credit risk — only processes transactions. Key risk: new payment tech disruption."),
+    Stock("PYPL","PayPal Holdings","Technology",62.30,-14.7,1.44,16.4,3.9,1.2,10.2,0.54,24.2,1.34,1.30,0.0,14.8,
+          [116.8,21.6,-62.1,-14.7,-62.1,1.2],
+          "PayPal runs Cash App competitor Venmo and Braintree. Facing competition from Apple Pay, Google Pay and banks. New CEO Alex Chriss focusing on profitability. Stock fell 80% from peak — possible value opportunity or value trap."),
+    Stock("AMD","Advanced Micro Devices","Technology",178.60,127.6,1.87,304.0,4.4,1.5,40.2,0.04,1.4,2.47,1.95,0.0,2.1,
+          [56.7,57.6,127.6,-55.0,20.0,7.4],
+          "AMD makes CPUs and GPUs for gaming and data centres. Gaining server CPU market share against Intel. MI300X AI chip gaining as H100 alternative. Acquisition of Xilinx added FPGA business. High valuation prices in AI upside."),
+    Stock("NFLX","Netflix Inc.","Technology",634.80,65.1,1.30,47.2,17.4,1.8,31.2,0.67,38.8,0.89,0.83,0.0,7.4,
+          [67.1,11.4,65.1,-51.0,56.0,19.8],
+          "Netflix is the global streaming leader with 260M+ subscribers. Ad-supported tier growing faster than expected. Password sharing crackdown drove subscriber growth. Moving into live sports. Competition from Disney+, Apple TV+, HBO Max intensifying."),
+    Stock("PLTR","Palantir Technologies","Technology",26.80,167.4,2.48,185.0,15.8,3.5,78.4,0.0,8.7,5.42,5.38,0.0,None,
+          [-69.3,167.4,21.8,167.4,-66.0,40.2],
+          "Palantir builds AI/data analytics platforms for governments and corporations. Strong US government contracts. AIP (AI Platform) is the commercial growth driver. CEO Alex Karp is unconventional. Zero debt is a positive. Premium valuation requires very high growth."),
+    Stock("CRWD","CrowdStrike Holdings","Technology",358.20,142.1,1.14,None,35.4,2.4,142.3,0.38,None,1.79,1.77,0.0,None,
+          [114.3,142.1,-3.0,19.8,-22.8,21.4],
+          "CrowdStrike is a leading cybersecurity company with its Falcon platform. Net dollar retention >120% shows strong expansion. 2024 software outage caused global IT disruption — recovery ongoing. Long-term cybersecurity demand remains strong."),
+    Stock("NEE","NextEra Energy","Utilities",63.80,-27.2,0.54,19.8,2.8,2.4,15.4,1.42,14.2,0.38,0.34,2.89,3.1,
+          [6.2,14.6,36.7,-27.2,-27.2,-4.3],
+          "NextEra Energy is the world's largest wind/solar energy producer. Benefits from clean energy transition and IRA subsidies. Rising interest rates make the dividend less attractive and increase financing costs for capital-intensive projects."),
+    Stock("SNOW","Snowflake Inc.","Technology",182.40,-31.6,1.64,None,8.4,None,None,0.0,-28.4,3.28,3.22,0.0,None,
+          [-32.6,-31.6,6.2,-31.6,21.4,-4.3],
+          "Snowflake provides cloud data warehousing. Consumption-based pricing means variable revenue. CEO change — Sridhar Ramaswamy replacing Frank Slootman. Competition from Databricks and major cloud providers intensifying. Still loss-making but growing."),
+    Stock("UBER","Uber Technologies","Technology",82.50,149.0,1.52,None,18.2,0.8,36.4,0.78,None,0.99,0.97,0.0,None,
+          [-24.1,-17.4,149.0,16.5,-17.4,71.0],
+          "Uber operates global ride-sharing, Uber Eats and freight. Turned GAAP profitable for the first time in 2023. Adding Waymo autonomous vehicle partnerships. Strong network effects in major cities. Regulatory risk in Europe around driver classification."),
+]
+
+# Index by ticker for fast lookup
+STOCK_MAP = {s.ticker: s for s in STOCKS}
+
+
+# ═══════════════════════════════════════════════════════════════
+# DISPLAY HELPERS
+# ═══════════════════════════════════════════════════════════════
+def clear():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def fmt_pct(v, dec=1):
+    if v is None: return "N/A"
+    return f"{v:+.{dec}f}%"
+
+def fmt_num(v, dec=2):
+    if v is None: return "N/A"
+    return f"{v:.{dec}f}"
+
+def fmt_money(v):
+    if v >= 1e6: return f"${v/1e6:.1f}M"
+    if v >= 1e3: return f"${v/1e3:.0f}K"
+    return f"${v:.0f}"
+
+def signal(val, good_thresh, ok_thresh, reverse=False):
+    """Return ✅ 🟡 ❌ signal string."""
+    if val is None: return "⬜ N/A"
+    if reverse:
+        if val <= good_thresh: return "✅ Good"
+        if val <= ok_thresh:   return "🟡 OK"
+        return "❌ Risky"
+    else:
+        if val >= good_thresh: return "✅ Good"
+        if val >= ok_thresh:   return "🟡 OK"
+        return "❌ Risky"
+
+def bar_chart(values, labels, width=40):
+    """Simple ASCII bar chart for historical returns."""
+    max_abs = max(abs(v) for v in values) or 1
+    lines = []
+    for v, lbl in zip(values, labels):
+        bar_len = int(abs(v) / max_abs * width)
+        bar = "█" * bar_len
+        sign = "+" if v >= 0 else "-"
+        color_prefix = ""
+        lines.append(f"  {lbl:>4} {sign}{bar:<{width}} {v:+.1f}%")
+    return "\n".join(lines)
+
+def divider(char="─", width=72):
+    print(char * width)
+
+def header(title):
+    print()
+    divider("═")
+    print(f"  {title}")
+    divider("═")
+
+
+# ═══════════════════════════════════════════════════════════════
+# STOCK DISPLAY
+# ═══════════════════════════════════════════════════════════════
+def display_stock(s: Stock):
+    header(f"{s.ticker}  —  {s.name}  [{s.sector}]")
+    print(f"\n  Current price : ${s.price:.2f}")
+    print(f"  1Y return     : {fmt_pct(s.ret_1y)}")
+    print(f"\n  📋 DESCRIPTION")
+    divider()
+    # Word-wrap description at 70 chars
+    words = s.description.split()
+    line = "  "
+    for w in words:
+        if len(line) + len(w) + 1 > 72:
+            print(line)
+            line = "  " + w + " "
+        else:
+            line += w + " "
+    if line.strip():
+        print(line)
+
+    print(f"\n  📈 HISTORICAL ANNUAL RETURNS (oldest → most recent)")
+    divider()
+    years = ["Y-5", "Y-4", "Y-3", "Y-2", "Y-1", "TTM"]
+    print(bar_chart(s.hist_returns, years))
+
+    print(f"\n  📊 FINANCIAL RATIOS")
+    divider()
+
+    ratios = [
+        ("P/E Ratio",           fmt_num(s.pe, 1),           "Price ÷ EPS",
+         signal(s.pe, 0, 15, reverse=True) if s.pe else "⬜ N/A",
+         "< 15 = cheap/risky growth, 15–30 = fair, > 30 = growth premium"),
+        ("P/B Ratio",           fmt_num(s.pb, 1),           "Price ÷ Book Value",
+         signal(s.pb, 0, 2, reverse=True) if s.pb else "⬜ N/A",
+         "< 1 = below book (possible value), > 3 = high premium"),
+        ("PEG Ratio",           fmt_num(s.peg, 1),          "P/E ÷ EPS Growth Rate",
+         signal(s.peg, 0, 1, reverse=True) if s.peg else "⬜ N/A",
+         "< 1 = undervalued vs growth, 1–2 = fair, > 2 = expensive"),
+        ("EV/EBITDA",           fmt_num(s.ev_ebitda, 1),    "Enterprise Value ÷ EBITDA",
+         signal(s.ev_ebitda, 0, 12, reverse=True) if s.ev_ebitda else "⬜ N/A",
+         "< 12 = potentially cheap, > 20 = expensive"),
+        ("Debt / Equity",       fmt_num(s.de, 2),           "Total Debt ÷ Equity",
+         signal(s.de, 0, 0.5, reverse=True) if s.de is not None else "⬜ N/A",
+         "< 0.5 = low leverage, 0.5–1.5 = moderate, > 2 = high risk"),
+        ("ROE",                 fmt_pct(s.roe, 1),          "Net Income ÷ Shareholders Equity",
+         signal(s.roe, 20, 10) if s.roe is not None else "⬜ N/A",
+         "> 20% = excellent, 10–20% = good, < 10% = weak"),
+        ("Current Ratio",       fmt_num(s.current_ratio, 2),"Current Assets ÷ Current Liabilities",
+         signal(s.current_ratio, 1.5, 1.0) if s.current_ratio else "⬜ N/A (bank)",
+         "> 1.5 = strong, 1–1.5 = adequate, < 1 = liquidity risk"),
+        ("Quick Ratio",         fmt_num(s.quick_ratio, 2),  "(Cash + Receivables) ÷ Current Liabilities",
+         signal(s.quick_ratio, 1.0, 0.7) if s.quick_ratio else "⬜ N/A (bank)",
+         "> 1 = good, 0.7–1 = adequate, < 0.7 = risky"),
+        ("Dividend Yield",      fmt_pct(s.dividend_yield, 2), "Annual Dividend ÷ Price",
+         "✅ High yield" if s.dividend_yield > 3 else ("🟡 Moderate" if s.dividend_yield > 1 else "⬜ Low/None"),
+         "High yield = income but check payout sustainability"),
+        ("Interest Coverage",   fmt_num(s.interest_coverage, 1) + ("x" if s.interest_coverage else ""),
+         "EBIT ÷ Interest Expense",
+         signal(s.interest_coverage, 5, 2) if s.interest_coverage else "⬜ N/A",
+         "> 5x = safe, 2–5x = manageable, < 1.5x = danger"),
+        ("Beta",                fmt_num(s.beta, 2),         "Cov(stock, market) ÷ Var(market)",
+         signal(s.beta, 0, 0.8, reverse=True),
+         "< 0.8 = defensive, 1 = market, > 1.5 = high risk"),
+    ]
+
+    capm = s.capm_expected_return()
+    print(f"\n  {'Ratio':<22} {'Value':<10} {'Signal':<18} {'Formula'}")
+    divider()
+    for name, val, formula, sig, tip in ratios:
+        print(f"  {name:<22} {val:<10} {sig:<18} {formula}")
+        print(f"  {'':22} {'':10} 💡 {tip}")
+        print()
+
+    print(f"\n  📐 CAPM EXPECTED RETURN")
+    divider()
+    print(f"  Formula : E(R) = Rf + β × (Rm − Rf)")
+    print(f"  Values  : E(R) = {RF*100:.2f}% + {s.beta} × ({RM*100:.1f}% − {RF*100:.2f}%)")
+    print(f"  Answer  : E(R) = {capm*100:.2f}%")
+    print(f"\n  ⚠️  RISK SUMMARY: {s.risk_signal()}")
+
+
+# ═══════════════════════════════════════════════════════════════
+# STOCK SEARCH & LIST
+# ═══════════════════════════════════════════════════════════════
+def list_stocks(query="", portfolio_tickers=None):
+    if portfolio_tickers is None:
+        portfolio_tickers = set()
+    matches = [s for s in STOCKS if
+               query.lower() in s.ticker.lower() or
+               query.lower() in s.name.lower() or
+               query.lower() in s.sector.lower()]
+    if not matches:
+        print("  No stocks found.")
+        return
+
+    print(f"\n  {'#':<4} {'Ticker':<8} {'Name':<28} {'Sector':<18} {'Price':>8} {'1Y Ret':>8} {'Beta':>6} {'In PF'}")
+    divider()
+    for i, s in enumerate(matches, 1):
+        in_pf = "✅" if s.ticker in portfolio_tickers else ""
+        print(f"  {i:<4} {s.ticker:<8} {s.name[:27]:<28} {s.sector[:17]:<18} "
+              f"${s.price:>7.2f} {fmt_pct(s.ret_1y):>8} {s.beta:>6.2f} {in_pf}")
+
+
+# ═══════════════════════════════════════════════════════════════
+# PORTFOLIO DISPLAY
+# ═══════════════════════════════════════════════════════════════
+def show_portfolio(portfolio_stocks):
+    """Show current portfolio selection (before allocation)."""
+    print(f"\n  📁 YOUR PORTFOLIO ({len(portfolio_stocks)}/{MAX_STOCKS} stocks)")
+    divider()
+    if not portfolio_stocks:
+        print("  Empty — use 'add TICKER' to add stocks")
+        return
+    for i, s in enumerate(portfolio_stocks, 1):
+        capm = s.capm_expected_return()
+        print(f"  {i}. {s.ticker:<8} {s.name[:30]:<30} β={s.beta:.2f}  CAPM={capm*100:.2f}%")
+
+
+# ═══════════════════════════════════════════════════════════════
+# SIMULATION ENGINE
+# ═══════════════════════════════════════════════════════════════
+def simulate_year(entry: PortfolioEntry) -> float:
+    """
+    Simulate 1-year return for a stock.
+    Based on CAPM expected return + random noise adjusted
+    by fundamental quality signals.
+    """
+    s = entry.stock
+    capm_exp = s.capm_expected_return()
+    noise = random.gauss(0, s.beta * 0.12)
+    sim_ret = capm_exp + noise
+
+    # Fundamental adjustments
+    if s.pe and s.pe < 15:        sim_ret += 0.02   # cheap valuation bonus
+    if s.pe and s.pe > 60:        sim_ret -= 0.015  # overvalued penalty
+    if s.de and s.de > 2.0:       sim_ret -= 0.025  # high debt penalty
+    if s.roe and s.roe > 25:      sim_ret += 0.015  # quality bonus
+    if s.interest_coverage and s.interest_coverage < 2.0:
+                                   sim_ret -= 0.03   # debt service risk
+    if s.current_ratio and s.current_ratio < 0.8:
+                                   sim_ret -= 0.01   # liquidity risk
+    if s.peg and s.peg < 1.0:     sim_ret += 0.01   # growth at discount
+
+    return max(-0.70, min(3.0, sim_ret))
+
+
+def run_simulation(portfolio: Portfolio, market_return: float):
+    """Simulate 1-year performance and update portfolio."""
+    total_weighted_return = 0.0
+    for entry in portfolio.stocks:
+        entry.simulated_return = simulate_year(entry)
+        entry.end_value = entry.capital * (1 + entry.simulated_return)
+        total_weighted_return += (entry.weight_pct / 100) * entry.simulated_return
+
+    portfolio.total_return = total_weighted_return
+    portfolio.end_value = STARTING_CAPITAL * (1 + total_weighted_return)
+    market_end = STARTING_CAPITAL * (1 + market_return)
+    portfolio.beat_market = portfolio.end_value > market_end
+
+
+def display_results(portfolio: Portfolio, market_return: float, all_portfolios: list):
+    """Display simulation results."""
+    header("📊 SIMULATION RESULTS — 1 YEAR LATER")
+    market_end = STARTING_CAPITAL * (1 + market_return)
+
+    print(f"\n  Analyst     : {portfolio.analyst_name}")
+    print(f"  Team        : {portfolio.team}")
+    print(f"\n  {'':30} {'Start':>12} {'End':>12} {'Return':>10}")
+    divider()
+    print(f"  {'Your Portfolio':<30} {'$50.0M':>12} {fmt_money(portfolio.end_value):>12} {fmt_pct(portfolio.total_return*100):>10}")
+    print(f"  {'S&P 500 (Market Benchmark)':<30} {'$50.0M':>12} {fmt_money(market_end):>12} {fmt_pct(market_return*100):>10}")
+    divider()
+
+    if portfolio.beat_market:
+        outperformance = (portfolio.total_return - market_return) * 100
+        print(f"\n  🏆 YOU BEAT THE MARKET by {outperformance:.1f} percentage points!")
+    else:
+        underperformance = (market_return - portfolio.total_return) * 100
+        print(f"\n  📉 You underperformed the market by {underperformance:.1f} percentage points.")
+
+    print(f"\n  📈 INDIVIDUAL STOCK PERFORMANCE")
+    divider()
+    print(f"  {'Ticker':<8} {'Weight':>7} {'Capital':>10} {'End Value':>12} {'Return':>10}  Signal")
+    divider()
+    for e in portfolio.stocks:
+        sig = "✅" if e.simulated_return > market_return else ("🟡" if e.simulated_return > 0 else "❌")
+        print(f"  {e.stock.ticker:<8} {e.weight_pct:>6.1f}%  {fmt_money(e.capital):>10} "
+              f"{fmt_money(e.end_value):>12} {fmt_pct(e.simulated_return*100):>10}  {sig}")
+
+    if len(all_portfolios) > 1:
+        print(f"\n  🏅 LEADERBOARD")
+        divider()
+        sorted_pf = sorted(all_portfolios, key=lambda p: p.total_return, reverse=True)
+        for rank, pf in enumerate(sorted_pf, 1):
+            marker = "◀ YOU" if pf.analyst_name == portfolio.analyst_name else ""
+            print(f"  {rank}. {pf.analyst_name:<20} {pf.team:<12} "
+                  f"{fmt_money(pf.end_value):>12}  {fmt_pct(pf.total_return*100):>8}  {marker}")
+
+
+# ═══════════════════════════════════════════════════════════════
+# CAPM VALIDATION
+# ═══════════════════════════════════════════════════════════════
+def validate_capm_input(stock: Stock, student_answer: float) -> bool:
+    """Check if student's CAPM calculation is correct (within 0.1%)."""
+    correct = stock.capm_expected_return() * 100
+    diff = abs(student_answer - correct)
+    if diff <= 0.1:
+        print(f"  ✅ Correct! CAPM = {correct:.2f}%")
+        return True
+    else:
+        print(f"  ❌ Incorrect. Your answer: {student_answer:.2f}%  |  Correct: {correct:.2f}%")
+        print(f"     Formula: {RF*100:.2f} + {stock.beta} × ({RM*100:.1f} − {RF*100:.2f}) = {correct:.2f}%")
+        return False
+
+
+# ═══════════════════════════════════════════════════════════════
+# MAIN SIMULATION FLOW
+# ═══════════════════════════════════════════════════════════════
+def get_input(prompt, valid_type=str, allow_empty=False):
+    """Safe input with type validation."""
+    while True:
+        try:
+            val = input(prompt).strip()
+            if not val and allow_empty:
+                return None
+            return valid_type(val)
+        except (ValueError, KeyboardInterrupt):
+            print("  ⚠️  Invalid input, try again.")
+
+def research_phase(portfolio_stocks: list) -> list:
+    """Interactive research phase."""
+    header(f"🔬 RESEARCH PHASE — {RESEARCH_MINS} MINUTES")
+    print(f"\n  You have ${STARTING_CAPITAL/1e6:.0f}M to invest. Select {MAX_STOCKS} stocks for your portfolio.")
+    print(f"  Research each stock carefully before selecting.")
+    print(f"\n  COMMANDS:")
+    print(f"    list              — list all stocks")
+    print(f"    search <query>    — search by ticker, name or sector")
+    print(f"    view <TICKER>     — view full stock details")
+    print(f"    add <TICKER>      — add stock to portfolio")
+    print(f"    remove <TICKER>   — remove stock from portfolio")
+    print(f"    portfolio         — show current portfolio")
+    print(f"    done              — lock portfolio and proceed")
+    print()
+
+    while True:
+        pf_tickers = {s.ticker for s in portfolio_stocks}
+        cmd = input(f"\n  [{len(portfolio_stocks)}/{MAX_STOCKS} selected] > ").strip().lower()
+
+        if cmd == "list":
+            list_stocks(portfolio_tickers=pf_tickers)
+
+        elif cmd.startswith("search "):
+            q = cmd[7:].strip()
+            list_stocks(q, pf_tickers)
+
+        elif cmd.startswith("view "):
+            ticker = cmd[5:].strip().upper()
+            if ticker in STOCK_MAP:
+                display_stock(STOCK_MAP[ticker])
+            else:
+                print(f"  ⚠️  '{ticker}' not found. Try 'search {ticker}'")
+
+        elif cmd.startswith("add "):
+            ticker = cmd[4:].strip().upper()
+            if ticker not in STOCK_MAP:
+                print(f"  ⚠️  Ticker not found.")
+            elif ticker in pf_tickers:
+                print(f"  ⚠️  {ticker} already in portfolio.")
+            elif len(portfolio_stocks) >= MAX_STOCKS:
+                print(f"  ⚠️  Portfolio full ({MAX_STOCKS}/{MAX_STOCKS}). Remove a stock first.")
+            else:
+                portfolio_stocks.append(STOCK_MAP[ticker])
+                print(f"  ✅ {ticker} added to portfolio.")
+
+        elif cmd.startswith("remove "):
+            ticker = cmd[7:].strip().upper()
+            before = len(portfolio_stocks)
+            portfolio_stocks = [s for s in portfolio_stocks if s.ticker != ticker]
+            if len(portfolio_stocks) < before:
+                print(f"  ✅ {ticker} removed.")
+            else:
+                print(f"  ⚠️  {ticker} not in portfolio.")
+
+        elif cmd == "portfolio":
+            show_portfolio(portfolio_stocks)
+
+        elif cmd == "done":
+            if len(portfolio_stocks) < MAX_STOCKS:
+                print(f"  ⚠️  You need {MAX_STOCKS} stocks. Currently have {len(portfolio_stocks)}.")
+            else:
+                print(f"\n  🔒 Portfolio locked!")
+                show_portfolio(portfolio_stocks)
+                break
+
+        else:
+            print("  ⚠️  Unknown command. Type 'list' to browse stocks.")
+
+    return portfolio_stocks
+
+
+def allocation_phase(portfolio_stocks: list) -> list:
+    """Interactive CAPM calculation and weight allocation phase."""
+    header(f"📐 ALLOCATION PHASE — {ALLOCATION_MINS} MINUTES")
+    print(f"\n  For each stock, calculate the CAPM expected return manually,")
+    print(f"  then allocate your portfolio weights (must total 100%).")
+    print(f"\n  CAPM Formula: E(R) = Rf + β × (Rm − Rf)")
+    print(f"  Use: Rf = {RF*100:.2f}%  |  Rm = {RM*100:.1f}%")
+    print(f"  Starting capital: ${STARTING_CAPITAL/1e6:.0f}M\n")
+
+    entries = []
+    for s in portfolio_stocks:
+        divider()
+        print(f"\n  Stock: {s.ticker} — {s.name}")
+        print(f"  Beta: {s.beta}")
+        print(f"  Calculate: {RF*100:.2f} + {s.beta} × ({RM*100:.1f} − {RF*100:.2f}) = ?")
+
+        while True:
+            try:
+                capm_ans = float(input(f"  Enter your CAPM result (%): "))
+                valid = validate_capm_input(s, capm_ans)
+                if not valid:
+                    retry = input("  Try again? (y/n): ").strip().lower()
+                    if retry != 'y':
+                        break
+                else:
+                    break
+            except ValueError:
+                print("  ⚠️  Enter a number e.g. 8.50")
+
+        entries.append(PortfolioEntry(
+            stock=s, weight_pct=0,
+            capm_input=capm_ans,
+            capital=0
+        ))
+
+    # Weight allocation
+    print(f"\n  Now allocate your portfolio weights.")
+    print(f"  Each weight = % of ${STARTING_CAPITAL/1e6:.0f}M. Weights must total 100%.")
+    print(f"\n  Stocks: {', '.join(s.ticker for s in portfolio_stocks)}\n")
+
+    while True:
+        total = 0
+        for entry in entries:
+            while True:
+                try:
+                    w = float(input(f"  Weight for {entry.stock.ticker} (%): "))
+                    if 0 < w <= 100:
+                        entry.weight_pct = w
+                        entry.capital = STARTING_CAPITAL * (w / 100)
+                        print(f"    → ${entry.capital/1e6:.1f}M")
+                        total += w
+                        break
+                    else:
+                        print("  ⚠️  Enter a value between 0 and 100")
+                except ValueError:
+                    print("  ⚠️  Enter a number e.g. 20")
+
+        print(f"\n  Total weight: {total:.1f}%")
+        if abs(total - 100) <= 0.5:
+            print("  ✅ Weights valid!")
+            break
+        else:
+            print(f"  ❌ Weights must total 100%. Currently {total:.1f}%. Please re-enter.")
+            for entry in entries:
+                entry.weight_pct = 0
+                entry.capital = 0
+
+    return entries
+
+
+def main():
+    clear()
+    header("💼 PORTFOLIOLAB — Investment Simulation")
+    print(f"\n  Welcome to PortfolioLab.")
+    print(f"  You will research stocks, calculate financial ratios,")
+    print(f"  apply CAPM, and simulate a 1-year portfolio return.")
+    print(f"  Starting capital: ${STARTING_CAPITAL/1e6:.0f}M\n")
+
+    name = input("  Enter your name: ").strip() or "Analyst"
+    team = input("  Enter your team name: ").strip() or "Team 1"
+
+    all_portfolios = []  # For leaderboard (single session multi-run)
+
+    while True:
+        print(f"\n  MAIN MENU")
+        divider()
+        print("  1. Start simulation")
+        print("  2. Browse stocks (no timer)")
+        print("  3. View leaderboard")
+        print("  4. Quit")
+        choice = input("\n  > ").strip()
+
+        if choice == "1":
+            # Research phase
+            portfolio_stocks = []
+            portfolio_stocks = research_phase(portfolio_stocks)
+
+            # Allocation phase
+            entries = allocation_phase(portfolio_stocks)
+
+            # Simulate
+            print(f"\n  ⏳ Running 1-year simulation...")
+            market_return = MARKET_RETURN + random.gauss(0, 0.04)
+            print(f"  S&P 500 simulated return: {market_return*100:.1f}%\n")
+
+            portfolio = Portfolio(
+                analyst_name=name,
+                team=team,
+                stocks=entries
+            )
+            run_simulation(portfolio, market_return)
+            all_portfolios.append(portfolio)
+
+            input("\n  Press Enter to view results...")
+            display_results(portfolio, market_return, all_portfolios)
+            input("\n  Press Enter to return to menu...")
+
+        elif choice == "2":
+            portfolio_stocks = []
+            research_phase(portfolio_stocks)
+
+        elif choice == "3":
+            if not all_portfolios:
+                print("\n  No results yet.")
+            else:
+                header("🏅 LEADERBOARD")
+                sorted_pf = sorted(all_portfolios, key=lambda p: p.total_return, reverse=True)
+                print(f"\n  {'Rank':<6} {'Analyst':<20} {'Team':<14} {'End Value':>12} {'Return':>10}")
+                divider()
+                for rank, pf in enumerate(sorted_pf, 1):
+                    print(f"  {rank:<6} {pf.analyst_name:<20} {pf.team:<14} "
+                          f"{fmt_money(pf.end_value):>12} {fmt_pct(pf.total_return*100):>10}")
+            input("\n  Press Enter to continue...")
+
+        elif choice == "4":
+            print("\n  Goodbye!\n")
+            sys.exit(0)
+
+        else:
+            print("  ⚠️  Enter 1, 2, 3 or 4")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,618 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--color-border-secondary);border-radius:2px}
+button{font-family:var(--font-sans);cursor:pointer;border-radius:var(--border-radius-md);font-size:14px;transition:all .15s}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border:none;padding:10px 22px;font-weight:500}
+.btn-primary:hover{opacity:.85}
+.btn-outline{background:transparent;color:var(--color-text-primary);border:.5px solid var(--color-border-secondary);padding:9px 18px}
+.btn-outline:hover{background:var(--color-background-secondary)}
+.btn-sm{padding:7px 14px;font-size:13px}
+.screen{display:none;flex-direction:column;min-height:520px}
+.screen.active{display:flex}
+
+/* landing */
+#s-landing{align-items:center;justify-content:center;padding:3rem 1.5rem;text-align:center;gap:.75rem}
+.logo-badge{font-size:11px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--color-text-secondary)}
+.hero-title{font-size:28px;font-weight:500;line-height:1.15}
+.hero-sub{font-size:14px;color:var(--color-text-secondary);line-height:1.6;max-width:360px;margin:0 auto}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:.5rem}
+
+/* setup */
+#s-setup{padding:1.5rem;max-width:500px;margin:0 auto;width:100%;gap:.25rem}
+.setup-h{font-size:18px;font-weight:500;margin-bottom:.25rem}
+.setup-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}
+.field label{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-secondary)}
+select,input{font-family:var(--font-sans);font-size:14px;padding:9px 12px;border-radius:var(--border-radius-md);border:.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)}
+select:focus,input:focus{outline:none;border-color:var(--color-border-primary)}
+.type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.type-opt{padding:10px 8px;border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);cursor:pointer;text-align:center;font-size:13px;transition:all .15s;color:var(--color-text-primary);background:var(--color-background-primary)}
+.type-opt:hover{border-color:var(--color-border-secondary);background:var(--color-background-secondary)}
+.type-opt.sel{border-color:var(--color-text-primary);background:var(--color-background-secondary);font-weight:500}
+
+/* game */
+#s-game{padding:1.25rem;gap:1rem;max-width:660px;margin:0 auto;width:100%}
+.game-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:.75rem;border-bottom:.5px solid var(--color-border-tertiary)}
+.round-label{font-size:12px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.08em}
+.timer-display{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.timer-warn{color:#D85A30}
+.score-pill{font-size:13px;font-weight:500;padding:4px 12px;border-radius:20px;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary)}
+.step-dots{display:flex;gap:5px;align-items:center;margin-bottom:1rem}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--color-border-secondary);transition:all .2s}
+.dot.active{background:var(--color-text-primary);width:16px;border-radius:3px}
+.dot.done{background:#1D9E75}
+
+/* case card */
+.case-card{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;display:flex;flex-direction:column;gap:1rem}
+.case-type{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-secondary)}
+.case-title{font-size:18px;font-weight:500;line-height:1.3}
+.case-context{font-size:14px;line-height:1.75;color:var(--color-text-secondary)}
+.section-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-secondary);margin-bottom:.5rem}
+.data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.data-tile{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.75rem;border:.5px solid var(--color-border-tertiary)}
+.data-val{font-size:18px;font-weight:500;margin-bottom:2px}
+.data-lbl{font-size:12px;color:var(--color-text-secondary);line-height:1.4}
+.info-block{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.875rem;border:.5px solid var(--color-border-tertiary);font-size:13px;line-height:1.7;color:var(--color-text-secondary)}
+.info-block b{color:var(--color-text-primary);font-weight:500}
+.rubric-row{display:flex;flex-wrap:wrap;gap:6px}
+.rubric-tag{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);color:var(--color-text-secondary)}
+
+/* question */
+.q-card{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem}
+.q-num{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-secondary);margin-bottom:.5rem;font-weight:500}
+.q-text{font-size:15px;font-weight:500;line-height:1.55;margin-bottom:.875rem}
+.q-hint{font-size:13px;color:var(--color-text-secondary);line-height:1.65;margin-bottom:.875rem;padding:.75rem;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border-left:2px solid var(--color-border-secondary)}
+textarea{width:100%;font-family:var(--font-sans);font-size:14px;line-height:1.65;padding:10px 12px;border:.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);resize:vertical;min-height:120px}
+textarea:focus{outline:none;border-color:var(--color-border-primary)}
+
+/* model answer */
+.model-ans{margin-top:1rem;border-top:.5px solid var(--color-border-tertiary);padding-top:1rem}
+.model-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#1D9E75;margin-bottom:.5rem}
+.model-text{font-size:13px;line-height:1.75;color:var(--color-text-secondary)}
+.model-text b{color:var(--color-text-primary);font-weight:500}
+.show-ans-btn{font-size:12px;padding:5px 12px;border-radius:20px;background:transparent;border:.5px solid var(--color-border-secondary);color:var(--color-text-secondary);margin-top:.75rem;cursor:pointer}
+.show-ans-btn:hover{background:var(--color-background-secondary)}
+
+/* self score */
+.self-score{margin-top:1rem;border-top:.5px solid var(--color-border-tertiary);padding-top:1rem}
+.self-label{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-secondary);margin-bottom:.625rem}
+.score-btns{display:flex;gap:8px;flex-wrap:wrap}
+.score-btn{padding:6px 14px;font-size:13px;border-radius:20px;border:.5px solid var(--color-border-tertiary);background:transparent;color:var(--color-text-primary);cursor:pointer;transition:all .15s}
+.score-btn:hover{background:var(--color-background-secondary)}
+.score-btn.picked-1{background:#FCEBEB;border-color:#F09595;color:#A32D2D}
+.score-btn.picked-2{background:#FAEEDA;border-color:#EF9F27;color:#854F0B}
+.score-btn.picked-3{background:#EAF3DE;border-color:#97C459;color:#3B6D11}
+
+/* nav */
+.nav-row{display:flex;justify-content:space-between;align-items:center;padding-top:.875rem;border-top:.5px solid var(--color-border-tertiary);margin-top:auto}
+
+/* round summary */
+.round-summary{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;display:flex;flex-direction:column;gap:.875rem}
+.rs-score-row{display:flex;align-items:baseline;gap:8px}
+.rs-big{font-size:32px;font-weight:500}
+.rs-max{font-size:16px;color:var(--color-text-secondary)}
+.rs-breakdown{display:flex;flex-direction:column;gap:.5rem}
+.rs-q-row{display:flex;align-items:center;gap:10px;font-size:13px}
+.rs-q-name{flex:1;color:var(--color-text-secondary)}
+.rs-q-score{width:60px;text-align:right;font-weight:500}
+.rs-bar{flex:2;height:3px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden}
+.rs-fill{height:100%;border-radius:2px;transition:width .5s}
+
+/* results */
+#s-results{padding:1.5rem;max-width:520px;margin:0 auto;width:100%;gap:1rem}
+.results-list{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+.rl-row{display:flex;align-items:center;gap:12px;padding:12px 1rem;border-bottom:.5px solid var(--color-border-tertiary)}
+.rl-row:last-child{border-bottom:none}
+.rl-rank{width:22px;font-weight:500;color:var(--color-text-secondary);font-size:14px}
+.rl-name{flex:1;font-size:14px}
+.rl-bar{flex:2;height:3px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden}
+.rl-fill{height:100%;background:var(--color-text-primary);border-radius:2px;transition:width .6s}
+.rl-score{font-size:15px;font-weight:500;min-width:50px;text-align:right}
+</style>
+
+<h2 class="sr-only">CaseForge — consulting case interview simulation</h2>
+
+<!-- LANDING -->
+<div id="s-landing" class="screen active">
+  <div class="logo-badge">CaseForge</div>
+  <h1 class="hero-title">MBB-Style Case<br>Simulation</h1>
+  <p class="hero-sub">Detailed real-world cases with data, context, and model answers. Score yourself honestly.</p>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="showS('s-setup')">Start practising</button>
+    <button class="btn-outline" onclick="sendPrompt('What frameworks should I know for MBB case interviews?')">Study frameworks ↗</button>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="s-setup" class="screen">
+  <div style="max-width:500px;margin:0 auto;width:100%;padding:1.5rem">
+  <div class="setup-h">Set up your session</div>
+  <p class="setup-sub">Pick your focus area and session length</p>
+  <div class="field">
+    <label>Case type</label>
+    <div class="type-grid" id="type-grid">
+      <div class="type-opt sel" data-v="random" onclick="selType(this)">Random mix</div>
+      <div class="type-opt" data-v="profitability" onclick="selType(this)">Profitability</div>
+      <div class="type-opt" data-v="market-entry" onclick="selType(this)">Market entry</div>
+      <div class="type-opt" data-v="ma" onclick="selType(this)">M&A</div>
+      <div class="type-opt" data-v="growth" onclick="selType(this)">Growth</div>
+    </div>
+  </div>
+  <div class="field">
+    <label>Number of rounds</label>
+    <select id="sel-rounds">
+      <option value="1">1 round — quick warm-up</option>
+      <option value="2">2 rounds</option>
+      <option value="3" selected>3 rounds — standard session</option>
+      <option value="4">4 rounds — full drill</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Time per round</label>
+    <select id="sel-time">
+      <option value="300">5 min — speed run</option>
+      <option value="600">10 min</option>
+      <option value="900" selected>15 min — standard</option>
+      <option value="1200">20 min — thorough</option>
+    </select>
+  </div>
+  <div class="btn-row" style="justify-content:flex-start;margin-top:.75rem">
+    <button class="btn-primary" onclick="startGame()">Start</button>
+    <button class="btn-outline btn-sm" onclick="showS('s-landing')">Back</button>
+  </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" class="screen">
+  <div class="game-header">
+    <div><div class="round-label" id="g-round-label">Round 1 of 3</div></div>
+    <div id="g-timer" class="timer-display">15:00</div>
+    <div class="score-pill">Score: <span id="g-score">0</span></div>
+  </div>
+  <div id="g-body" style="margin-top:.25rem"></div>
+  <div class="nav-row" id="g-nav">
+    <button class="btn-outline btn-sm" id="g-prev" onclick="goPrev()" style="visibility:hidden">← Back</button>
+    <button class="btn-primary btn-sm" id="g-next" onclick="goNext()">Next →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="s-results" class="screen">
+  <div style="text-align:center">
+    <div class="logo-badge" style="margin-bottom:.5rem">CaseForge</div>
+    <div style="font-size:22px;font-weight:500;margin-bottom:.25rem">Session complete</div>
+    <div id="r-sub" style="font-size:14px;color:var(--color-text-secondary);margin-bottom:.25rem"></div>
+    <div id="r-grade" style="font-size:13px;color:var(--color-text-secondary)"></div>
+  </div>
+  <div class="results-list" id="r-list"></div>
+  <div style="display:flex;gap:8px;margin-top:.5rem;justify-content:center">
+    <button class="btn-primary" onclick="showS('s-setup')">Play again</button>
+    <button class="btn-outline btn-sm" onclick="sendPrompt('Give me detailed feedback on how to improve at MBB case interviews, covering structuring, maths, and recommendations')">Get coaching ↗</button>
+  </div>
+</div>
+
+<script>
+const CASES = [
+  {
+    id:'retailco',type:'Profitability',
+    title:'RetailCo — Profit Collapse',
+    context:'RetailCo is a UK mid-market fashion retailer with 210 stores and a growing e-commerce arm. Despite holding revenues steady at £460M for the past two years, operating profit has fallen from £46M (10% margin) to £18M (4% margin) in 18 months. The board is alarmed and has brought in your team to diagnose the problem and propose a recovery plan.',
+    keyData:[
+      {val:'£460M',lbl:'Revenue (stable YoY)'},
+      {val:'£18M',lbl:'Operating profit (was £46M)'},
+      {val:'4%',lbl:'Current margin (was 10%)'},
+      {val:'210',lbl:'UK stores'},
+      {val:'22%',lbl:'E-commerce share of revenue'},
+      {val:'+45%',lbl:'Logistics costs YoY'},
+    ],
+    background:'<b>Revenue breakdown:</b> In-store £359M (down 8% YoY), e-commerce £101M (up 31% YoY). <b>Cost structure:</b> COGS £276M, store rent & rates £69M, staff £55M, logistics & fulfilment £46M (was £32M), marketing £18M, central overhead £22M. <b>Competitor context:</b> Direct rivals have held margins at 7–9%. RetailCo launched same-day delivery 14 months ago and signed a new 3PL contract at the same time. Returns rate on e-commerce has risen from 18% to 34%.',
+    questions:[
+      {
+        q:'Walk through the profitability framework you would apply. What are the key branches and where would you start your investigation?',
+        hint:'Think Profit = Revenue − Cost. Split revenue into volume × price × mix. Split costs into fixed vs variable, then by category. Given revenue is flat, where does your hypothesis point immediately?',
+        model:'<b>Structure:</b> Profit = Revenue − Costs. Revenue is stable so the issue lies on the cost side — this is your opening hypothesis. <b>Revenue sub-tree:</b> Volume (transactions, basket size), Price (ASP, discounting), Mix (channel, category). Revenue is actually shifting mix toward e-commerce (lower margin channel) — worth flagging even though top-line is flat. <b>Cost sub-tree:</b> COGS (buying, markdown), Gross margin → then operating costs: store (rent, staff), supply chain (logistics, warehousing), central overhead, marketing. <b>Where to start:</b> With a £28M profit drop and logistics up £14M, logistics is the obvious first hypothesis — but you should also check gross margin hasn\'t eroded through markdowns, and whether the e-commerce mix shift is diluting blended margins. State your hypothesis explicitly: "I believe the primary driver is cost inflation in logistics, likely related to the 3PL contract and rising e-commerce returns — I\'d like to confirm this first."'
+      },
+      {
+        q:'You confirm logistics costs rose from £32M to £46M (+45%). The new 3PL contract includes a per-parcel fee and a same-day premium. E-commerce returns have also risen from 18% to 34%. Quantify the impact and identify the levers available to management.',
+        hint:'Break the logistics cost into same-day premium, returns cost, and base fulfilment. A 16pp rise in returns rate on £101M e-commerce revenue — what does that mean in extra parcel movements? What levers exist on pricing, returns policy, and contract terms?',
+        model:'<b>Quantification:</b> E-commerce revenue £101M. Assume ~£50 AOV → ~2M orders. A 16pp returns increase means ~320,000 extra return parcels. If each return costs ~£8 to process (inbound logistics + reprocessing), that\'s ~£2.6M in returns cost alone. Same-day premium: if 30% of orders use same-day at a £3 premium over standard, that\'s £180K extra — smaller than returns. The 3PL per-parcel rate likely increased blended cost per parcel from ~£4 to ~£6. <b>Levers:</b> (1) Returns policy — introduce a returns fee for e-commerce (£1.99–£2.99 is common), improve size guidance and fit technology to reduce rate. (2) 3PL contract renegotiation — leverage volume growth to push back on per-parcel rate; benchmark vs alternatives. (3) Same-day delivery — reprice to pass cost to customer or restrict to premium members. (4) In-store returns routing — encourage returns to store (zero marginal cost) vs post. (5) Markdown discipline — review whether high returns correlate with sale items bought speculatively.'
+      },
+      {
+        q:'The CEO also wants to know whether to continue investing in e-commerce or pull back. E-commerce is growing at 31% but the gross margin on e-commerce orders is 8% vs 24% for in-store. Make a recommendation.',
+        hint:'Calculate the blended margin impact of the channel mix shift. Consider whether e-commerce margin is structurally lower or fixable. What would a McKinsey partner say — grow, fix, or exit?',
+        model:'<b>Margin maths:</b> Blended GM = (£359M × 24% + £101M × 8%) / £460M = (£86M + £8M) / £460M = 20.4%. If revenue mix continues shifting to e-commerce (say 30% in 2 years at current trajectory), blended GM falls further. <b>However</b> — 8% e-commerce GM is partly a function of the high returns rate and 3PL cost inflation, not purely structural. Fix returns to 18% and renegotiate 3PL, and e-commerce GM likely recovers to 14–16%. <b>Recommendation:</b> Do not exit e-commerce — it\'s the growth engine and customer acquisition channel. Instead, pursue a "fix before you scale" approach: (1) Stabilise e-commerce unit economics by fixing returns and logistics costs (target: e-com GM to 14%+ within 12 months). (2) Pause same-day delivery rollout pending profitability review. (3) Set a clear payback threshold — e-commerce investment only resumes at scale once contribution margin turns positive. Long-term, omnichannel retailers with profitable e-commerce outperform pure-play on valuation multiples.'
+      }
+    ],
+    rubric:['Profit tree structure','Hypothesis-first approach','Quantitative precision','Balanced e-com recommendation']
+  },
+  {
+    id:'brewco',type:'Profitability',
+    title:'BrewCo — Craft Beer Margin Crisis',
+    context:'BrewCo is an independent craft brewery based in Manchester with £130M in annual revenue. Two years ago, EBITDA margins stood at 19%. Today they have collapsed to 8%. The business has three product lines: a premium range (ales, IPAs), a standard range (lager, stout), and a contract brewing arm that produces private-label beer for supermarkets. The CEO is under pressure from private equity investors to restore margins within 18 months or face a forced sale.',
+    keyData:[
+      {val:'£130M',lbl:'Total revenue'},
+      {val:'8%',lbl:'EBITDA margin (was 19%)'},
+      {val:'£14.3M',lbl:'Current EBITDA (was £24.7M)'},
+      {val:'3',lbl:'Product lines'},
+      {val:'+60%',lbl:'Barley cost increase (2yr)'},
+      {val:'18mo',lbl:'Recovery window'},
+    ],
+    background:'<b>Revenue by segment:</b> Premium £52M (40%), Standard £39M (30%), Contract £39M (30%). <b>Estimated segment margins:</b> Premium EBITDA ~18%, Standard EBITDA ~2%, Contract EBITDA ~6%. <b>Cost structure:</b> Raw materials (barley, hops, packaging) 38% of revenue; labour 22%; overheads & depreciation 20%; distribution 12%; marketing 8%. <b>Market context:</b> Global barley prices up 60% due to poor harvests in Europe and Australia. Three competitors have already raised prices 8–12%. BrewCo has held prices flat to protect volume, losing market share anyway as consumers trade down.',
+    questions:[
+      {
+        q:'Build a segmented view of BrewCo\'s profitability problem. Which product line is most likely destroying value, and why?',
+        hint:'Use the segment revenue and margin data to calculate absolute EBITDA by segment. Where is the value leaking? Consider fixed vs variable cost allocation — contract brewing uses the same kit as standard.',
+        model:'<b>Segment EBITDA:</b> Premium: £52M × 18% = £9.4M. Standard: £39M × 2% = £0.8M. Contract: £39M × 6% = £2.3M. Total ≈ £12.5M (close to reported £14.3M — small rounding/allocation differences). <b>Value destruction:</b> Standard is clearly the weakest — 2% EBITDA on £39M means any raw material cost increase tips it negative. With barley up 60% and standard lager being the most commodity-exposed product (no brand premium to absorb cost), it is likely already loss-making on a fully-loaded basis. Contract brewing is low-margin but relatively predictable — the issue is it uses capacity that could potentially be redeployed to premium. <b>Insight:</b> BrewCo is cross-subsidising Standard with profits from Premium. The strategic question is whether Standard is a volume anchor worth preserving, or a drag that should be rationalised.'
+      },
+      {
+        q:'The CFO argues BrewCo should raise prices across all three segments. The Sales Director fears volume loss will offset any benefit. How do you structure this debate and what would you recommend?',
+        hint:'Think price elasticity by segment. Premium craft beer buyers are less price-sensitive than standard lager buyers. What is the breakeven volume loss for each price increase? Consider what competitors have already done.',
+        model:'<b>Framework:</b> Price increase benefit = Volume × ΔPrice. Volume lost = Volume × Price elasticity × % price increase. Net benefit positive if elasticity < 1 / (price/margin). <b>By segment:</b> Premium — craft beer buyers have relatively inelastic demand (loyalty, differentiation). A 10% price increase on £52M = £5.2M revenue gain. Even if 5% volume lost (£2.6M), net gain ~£2.6M. Competitors already raised 8–12%, so BrewCo is currently underpriced relative to market. <b>Standard</b> — highly elastic. Consumers can easily switch to own-label or competitor. A 10% price rise might lose 15–20% volume. Net impact likely negative. <b>Contract</b> — contractual, renegotiate at renewal. <b>Recommendation:</b> Raise Premium prices 10–12% immediately (in line with competitor moves — this is easiest to justify). Hold Standard prices but reduce marketing spend and phase out underperforming SKUs. Renegotiate Contract brewing rates at next renewal citing raw material inflation with indexation clause.'
+      },
+      {
+        q:'The PE board is pushing to exit the Standard range entirely and double down on Premium. Evaluate this option and give a clear recommendation.',
+        hint:'Exiting Standard frees up capacity and cuts losses, but consider: fixed cost absorption, brand positioning, volume discounts on raw materials, retailer relationships, and execution risk. What does the 18-month window mean for feasibility?',
+        model:'<b>Case for exit:</b> Standard generates only £0.8M EBITDA on £39M revenue — effectively breakeven or loss-making. Exiting frees up 30% of capacity for Premium (higher margin) or contract expansion. Eliminates exposure to commodity price swings on the most price-sensitive SKUs. Simplifies the business operationally. <b>Case against:</b> Fixed costs (plant, labour, overhead) currently allocated across three segments — exiting Standard means remaining segments absorb ~30% more fixed cost unless headcount and capacity are actively reduced. Volume discounts on barley and packaging depend on total purchase volumes — losing 30% of volume may push up raw material costs for Premium. Retailer relationships: some buyers take the full BrewCo portfolio; losing Standard could jeopardise Premium shelf space. <b>Recommendation:</b> Phased rationalisation, not immediate exit. Month 1–6: Cut Standard SKUs from (e.g.) 8 to 3, raise prices, eliminate tail marketing. Month 6–12: Evaluate whether remaining Standard is contribution-positive. Month 12–18: If not, exit with 6-month retailer notice and redeploy capacity to Premium and Contract. Full exit within 18 months is feasible but requires parallel cost restructuring to avoid margin impact from fixed cost reabsorption.'
+      }
+    ],
+    rubric:['Segment profitability analysis','Price elasticity reasoning','Fixed cost dynamics','Structured recommendation with phasing']
+  },
+  {
+    id:'neobank',type:'Market Entry',
+    title:'NeoBank — European Expansion',
+    context:'Nexus, a UK-based neobank, has grown to 4.2 million customers and £180M in revenue in 6 years. It is profitable at the group level (8% EBITDA margin) and has raised a £120M Series D to fund international expansion. The board is evaluating three markets: Germany, France, and Poland. They want to be operationally live in one market within 12 months and profitable in that market within 3 years.',
+    keyData:[
+      {val:'4.2M',lbl:'UK customers'},
+      {val:'£180M',lbl:'Group revenue'},
+      {val:'£120M',lbl:'Expansion budget'},
+      {val:'3',lbl:'Candidate markets'},
+      {val:'12mo',lbl:'Target launch timeline'},
+      {val:'3yr',lbl:'Path to profitability'},
+    ],
+    background:'<b>Germany:</b> 84M population, high smartphone penetration (79%), but strong incumbent loyalty (Sparkasse, Deutsche Bank, ING). N26 and Revolut already present. Regulatory: BaFin is rigorous — full banking licence takes 18–24 months; passporting from UK post-Brexit not automatic. <b>France:</b> 67M population, highly banked (98%), low switching rates, strong preference for domestic brands. BNP Paribas and Crédit Agricole dominant. Orange Bank and Nickel show fintechs can gain traction. EU passporting available. <b>Poland:</b> 38M population, youngest banking market (avg customer age 31), 72% mobile banking adoption, lower incumbent loyalty. PKO and mBank dominant but digital challengers growing fast. EU passporting available. GDP per capita lower but growing rapidly. CAC in Poland estimated at 40% of Germany.',
+    questions:[
+      {
+        q:'What framework would you use to evaluate and compare these three markets? Walk through the key dimensions.',
+        hint:'Think about market attractiveness (size, growth, digital readiness) vs competitive intensity vs execution feasibility (regulatory, cost, timeline). A 2x2 or weighted scoring can help structure the comparison.',
+        model:'<b>Framework — three lenses:</b> (1) Market attractiveness: addressable population × smartphone/digital penetration × willingness to switch × revenue per customer potential. (2) Competitive intensity: number and strength of incumbents, presence of other neobanks, customer acquisition costs, brand switching barriers. (3) Execution feasibility: regulatory pathway and timeline, capital required, time-to-launch vs 12-month target, cultural/language complexity. <b>Applying the lens:</b> Germany scores high on attractiveness (84M, high income) but very low on feasibility (BaFin timeline blows the 12-month target, N26 already entrenched). France scores medium on attractiveness but low on competitive intensity — incumbents are deeply entrenched and French consumer loyalty to domestic banks is empirically high. Poland scores medium on raw size but high on feasibility (EU passport, low CAC, young digitally-native customer base, lower competitive intensity from neobanks). <b>Preliminary view:</b> Poland dominates on feasibility and CAC efficiency; the question is whether the revenue opportunity justifies the lower ARPU vs Germany.'
+      },
+      {
+        q:'You dig deeper into Poland. Estimated CAC is £18 (vs £45 in Germany). Average revenue per user per year is £38 (vs £72 in Germany). The team says break-even per customer is around 18 months in Poland. Is this a viable market and how does it compare economically to Germany?',
+        hint:'Calculate LTV/CAC and payback period for each market. Consider how many customers you need to acquire to hit group-level profitability targets. What does the £120M budget allow you to do in each market?',
+        model:'<b>Poland unit economics:</b> CAC £18, ARPU £38, assume 70% gross margin → gross profit/user/yr = £26.6. Payback: £18 / £26.6 = 8 months. LTV (3yr, 85% retention): PV ≈ £67. LTV/CAC = 3.7x — excellent. <b>Germany unit economics:</b> CAC £45, ARPU £72, same margin → gross profit £50.4/yr. Payback: 10.7 months. LTV (3yr): ≈ £128. LTV/CAC = 2.8x — good but lower ratio. <b>Budget comparison:</b> £120M budget: in Poland, pure CAC would fund acquisition of ~6.7M customers (obviously not all budget goes to CAC — split across ops, tech, licence ~£30M, marketing/CAC ~£50M, working capital ~£40M). Realistic 3-year customer target in Poland: 500K–800K. In Germany, same budget buys fewer customers at 2.5x the CAC, plus regulatory delay. <b>Recommendation:</b> Poland is economically superior on payback and budget efficiency. Germany has higher absolute ARPU but the combination of BaFin timeline, higher CAC, and entrenched competition makes it a worse first-market choice. Enter Poland first; build the European operating model cheaply; expand to Germany in Year 3–4 with an established track record.'
+      },
+      {
+        q:'The board is nervous about Poland\'s lower ARPU and wants to consider a "premium positioning" strategy — targeting high-income Polish customers with a paid tier at £8/month. Evaluate this and give a final market entry recommendation.',
+        hint:'Test the premium strategy: how does it change unit economics? What are the risks of targeting a premium niche in a price-sensitive market? Think about product-market fit, distribution, and brand building. Then synthesise your market recommendation.',
+        model:'<b>Premium tier economics:</b> £8/month = £96/year ARPU — 2.5x the base case. If 20% of acquired customers take premium, blended ARPU = 0.2×£96 + 0.8×£38 = £49.6 (30% uplift). Payback improves to ~6 months. LTV/CAC rises to ~4.5x. <b>Risks:</b> Premium positioning in Poland requires strong brand trust — a new entrant will struggle to charge premium rates without an established reputation. High-income Polish customers already have access to private banking from PKO Premium and European banks. Risk of getting stuck in the middle — not cheap enough to win mass market, not prestigious enough to win premium. <b>Better approach:</b> Enter Poland with freemium model (free tier to drive mass acquisition, paid tier introduced 12–18 months in once brand is established). This mirrors Revolut\'s Poland playbook. <b>Final recommendation:</b> Enter Poland as first European market. 12-month target: operational launch via EU passport (Lithuania or Irish entity). Year 1 target: 150K customers, freemium model, establish local ops team of 30–40. Year 2: introduce Nexus Premium tier targeting upwardly mobile 25–40 demographic. Year 3: profitability target achievable at 400K+ customers at blended £49 ARPU. Begin Germany assessment in Year 2 with lessons from Poland.'
+      }
+    ],
+    rubric:['Market evaluation framework','Unit economics (LTV/CAC)','Regulatory feasibility','Phased entry recommendation']
+  },
+  {
+    id:'medtech',type:'Market Entry',
+    title:'MedTech Asia — Regulated Market Entry',
+    context:'MedDevice is a Swiss medical devices company with €620M in revenue, specialising in orthopaedic implants (hips, knees, spinal). It has dominant positions in Western Europe and is growing in the US. The CEO wants to enter Asia as the next growth chapter. Three markets are under consideration: India, Japan, and Singapore (as a regional hub). The board has allocated €80M for the Asian expansion over 4 years.',
+    keyData:[
+      {val:'€620M',lbl:'Global revenue'},
+      {val:'€80M',lbl:'Asia budget (4yr)'},
+      {val:'3',lbl:'Candidate markets'},
+      {val:'#2',lbl:'Global orthopaedics market rank'},
+      {val:'8–12%',lbl:'Asia market growth rate'},
+      {val:'60%',lbl:'Asia patient procedures unmet'},
+    ],
+    background:'<b>India:</b> 1.4B population, rapidly growing middle class, orthopaedic procedures growing 14% pa. Price sensitivity extreme — average selling price for knee implant ~$800 vs $3,500 in Europe. Regulatory body CDSCO has 18–24 month approval timeline. Distribution fragmented — typically through local distributors. Strong local competition (Hindustan Syringes, Poly Medicure). <b>Japan:</b> 125M population, ageing demographics (29% over 65), highest per-capita orthopaedic procedure rate globally. ASP comparable to Europe (~€3,200 for knee implant). Regulatory: PMDA approval is among the most rigorous globally — typically 24–36 months for Class III devices. Strong preference for local clinical evidence. <b>Singapore:</b> 5.9M population (small), but serves as regional gateway. HSRA approval fastest in Asia (6–12 months). Strong IP protection, excellent logistics hub, high-quality private hospital network. Many MedTech companies use Singapore as regional HQ before entering larger markets.',
+    questions:[
+      {
+        q:'What are the critical dimensions to evaluate when entering a regulated medical device market in Asia? How does this differ from a typical consumer market entry?',
+        hint:'Medical devices aren\'t sold to consumers — the decision chain involves regulators, hospital procurement, surgeons, and payors. Think about the unique factors that gate entry: regulatory approval, clinical evidence, reimbursement, and the role of KOLs (key opinion leaders).',
+        model:'<b>Unique dimensions for regulated medical devices:</b> (1) Regulatory pathway — unlike consumer goods, you cannot sell until approved. Timeline and cost of approval is a hard constraint. Class III devices (implants) face the most rigorous review. (2) Clinical evidence — PMDA (Japan) requires local Japanese clinical trial data; CDSCO (India) requires bridging studies. This adds 1–3 years and €5–15M per market. (3) Reimbursement — in many Asian markets, government insurance schemes dictate ASP. In India, the National Medical Devices Policy caps implant prices. In Japan, MHLW sets reimbursement rates which directly determine revenue. (4) Distribution model — in Europe, direct sales force is standard. In Asia, distributors are often mandatory (regulatory holder requirements in some markets). Distributor margin (typically 25–40%) compresses economics. (5) Surgeon/KOL relationships — surgeons are pivotal; MedTech companies build advocacy through training programs, fellowships, and clinical partnerships. (6) Hospital procurement — large public hospitals use tender processes; private hospital chains negotiate volume agreements. <b>Vs consumer market entry:</b> No brand advertising, no retail. Entry is a regulatory and clinical exercise first, commercial exercise second.'
+      },
+      {
+        q:'India offers massive volume (14% procedure growth) but low ASP (€800 vs €3,200 in Japan). Japan offers premium ASP but a 24–36 month regulatory timeline. How would you frame this trade-off and which market would you prioritise?',
+        hint:'Build a simple revenue model for each market. Consider not just ASP but volume, timeline to first revenue, and required investment. What does the €80M budget allow in each? Also think about strategic optionality — which market builds a stronger platform for Asia-Pacific expansion?',
+        model:'<b>Revenue model Year 4 (post-entry):</b> India — assume 2% share of 1.2M annual knee procedures = 24,000 units × €800 ASP = €19.2M revenue. Gross margin ~45% (lower due to distribution cost, price erosion) = €8.6M GM. Investment: regulatory (€8M), local manufacturing or assembly (€15M), distribution network (€12M), clinical programs (€10M) = €45M total. India NPV likely negative at 4 years, positive at 6–7 years. Japan — assume 1.5% share of 380,000 annual procedures = 5,700 units × €3,200 = €18.2M revenue. Gross margin ~62% = €11.3M GM. Investment: PMDA approval + clinical trial (€20M), direct sales force (€15M), KOL program (€8M) = €43M total. Japan NPV turns positive faster due to superior margins despite lower volume. <b>Trade-off summary:</b> Japan is higher-quality revenue, faster payback, but requires a 3-year regulatory runway before first revenue. India is higher volume, faster to market (18 months), but economics are marginal. <b>Recommendation:</b> Use Singapore as immediate regional hub (6–12 month approval, builds capability), begin Japan regulatory filing immediately (long lead time), and defer India to Phase 2 (Year 3+) when regional infrastructure is in place and a value-segment product can be developed specifically for the Indian price point.'
+      },
+      {
+        q:'Recommend a full Asia entry strategy for MedDevice including market sequencing, mode of entry, budget allocation, and 4-year milestones.',
+        hint:'Synthesise your previous answers. Think about sequencing (which market first, second, third), mode of entry (wholly-owned, JV, distributor, acquisition), and how to allocate the €80M across markets and functions.',
+        model:'<b>Recommended sequence:</b> Year 1–2: Singapore as regional HQ. Establish MedDevice Asia Pacific entity. Hire regional leadership team (CEO, regulatory, commercial — 15 people). Leverage HSRA fast-track for Singapore approval. Begin treating private hospital patients. Budget: €18M. Year 1: Begin PMDA filing for Japan (file immediately — 36-month clock starts). Commission local clinical study with 3 Japanese KOL surgeons. Budget: €20M (front-loaded). Year 3: Japan commercial launch. Direct sales force of 20 reps targeting top 50 orthopaedic hospitals. Target: 2,000 procedures in Year 3, 5,000 in Year 4. Year 3–4: India assessment — develop a value-segment product (stripped-down implant at €650 cost target) through a manufacturing JV with an Indian partner. Budget: €15M for JV and regulatory. Reserve: €7M. <b>Mode of entry:</b> Singapore/Japan: wholly-owned subsidiary (IP protection critical). India: JV with local manufacturer (regulatory advantage, distribution reach, cost structure). <b>4-year milestones:</b> Y1: Singapore live, Japan filed. Y2: Singapore 500 cases, Japan awaiting approval. Y3: Japan launched, 2K cases. Y4: Japan 5K cases, €18M revenue, India JV signed. Budget utilisation: €60M committed, €20M reserve for opportunistic acquisition of regional distributor.'
+      }
+    ],
+    rubric:['Regulatory & clinical awareness','Revenue model accuracy','Market sequencing logic','Phased budget allocation']
+  },
+  {
+    id:'techco',type:'M&A',
+    title:'TechCo — SaaS Acquisition',
+    context:'Meridian Group, a FTSE 100 professional services conglomerate with £4.2B revenue, is evaluating the acquisition of TechCo, a UK B2B SaaS business providing compliance workflow software to financial services firms. TechCo has £48M ARR, growing at 38% YoY. The founders are seeking a valuation of £384M (8x ARR). Meridian\'s CFO is sceptical about the price. The deal team has 6 weeks to complete diligence and issue a recommendation.',
+    keyData:[
+      {val:'£48M',lbl:'ARR (annual recurring revenue)'},
+      {val:'38%',lbl:'ARR growth rate YoY'},
+      {val:'8x',lbl:'ARR multiple (asking)'},
+      {val:'£384M',lbl:'Asking price'},
+      {val:'124%',lbl:'Net revenue retention'},
+      {val:'£4.2B',lbl:'Meridian Group revenue'},
+    ],
+    background:'<b>TechCo product:</b> Cloud-based compliance workflow tool used by 210 financial services firms (banks, asset managers, insurance). Average contract value £228K/yr. Contract length typically 3 years. <b>Customer metrics:</b> NRR 124% (customers expand significantly). Gross logo churn 8% pa — high by SaaS standards, concentrated in SMB segment. Net logo churn -2% (expansions outweigh churners). Gross margin 72%. <b>Market context:</b> Regulatory compliance spend in UK financial services growing 12% pa. FCA announced in January new Consumer Duty regulations requiring enhanced workflow documentation — TechCo\'s core use case. Three competitors: one VC-backed (Series B, $30M raised), two legacy on-premise vendors. <b>Meridian strategic context:</b> Meridian has a regulatory consulting division (£380M revenue) that advises the same financial services clients. Zero tech product revenue today.',
+    questions:[
+      {
+        q:'Design a due diligence framework for this SaaS acquisition. What are the most critical areas and what specific questions would you ask in each?',
+        hint:'SaaS DD goes beyond standard financial DD. Think about the quality of the ARR (is it real and recurring?), product defensibility, customer concentration, and team. What could kill this deal?',
+        model:'<b>Six DD workstreams:</b> (1) Revenue quality — Verify ARR is truly recurring: review all contracts for termination clauses, true-ups, one-time fees included in ARR. Check revenue recognition policy. Identify any "channel-stuffed" deals signed in Q4. Ask: what % of ARR renews automatically vs requires active renewal? (2) Customer analysis — cohort analysis by vintage: are newer cohorts expanding as fast as older ones? Gross logo churn of 8% is high — which segments churn? (SMB focus confirmed.) Top 10 customer concentration: if top 5 = 40%+ of ARR, key-man risk on those relationships. (3) Product & technology — architecture assessment: cloud-native vs lifted-and-shifted? Security certifications (ISO 27001, SOC 2 Type II — essential for FS clients). Roadmap dependency on founders. (4) Competitive moat — why haven\'t the legacy vendors replicated this? What is the switching cost? Interview 10 customers: would they consider switching? (5) Team & retention — are the 2 founders locked in post-acquisition? What are key-man dependencies in engineering? Understand the equity waterfall and who is staying. (6) Synergy assessment — how many of Meridian\'s 800 regulatory consulting clients use TechCo? Cross-sell opportunity sizing.'
+      },
+      {
+        q:'TechCo has 124% NRR but 8% gross logo churn. The SMB segment (40% of customer count) has churn of 18% pa. Enterprise (60% of customers) has churn of 2%. Should this change your valuation? How do you think about the quality of this ARR?',
+        hint:'Segment the ARR by customer type. High NRR in enterprise is very valuable; high churn in SMB is a drag. What does the blended quality of ARR look like? Think about what drives a SaaS multiple — growth, retention, margin. Is 8x ARR fair?',
+        model:'<b>ARR segmentation:</b> If 40% of customer count is SMB with 18% churn, and avg SMB contract = £80K (smaller), SMB ARR ≈ £10M–£15M (lower ACV). Enterprise (60% of count, avg £300K ACV) = £33M–£38M ARR. Enterprise NRR likely 130%+ (expansions from growing compliance requirements). SMB NRR likely ~90% (churn outpacing expansion). <b>Blended quality:</b> Enterprise ARR is excellent — 2% churn, 130% NRR, large FS institutions with FCA pressure driving ongoing expansion. This is sticky, high-quality ARR worth a premium. SMB ARR is lower quality — 18% churn means SMB book halves in 4 years without new acquisition. <b>Valuation impact:</b> Apply different multiples: enterprise ARR (£35M) at 10–12x = £350–420M. SMB ARR (£13M) at 3–4x = £39–52M. Blended: £389–472M — so £384M asking price is at the low end of a sophisticated segmented view, but assumes Meridian can stabilise or exit SMB. If SMB is stripped out or de-emphasised, the remaining enterprise business arguably justifies the price. <b>Recommend:</b> 8x blended ARR is defensible if — and only if — the acquirer commits to a SMB rationalisation strategy and leverages Meridian\'s enterprise relationships to accelerate enterprise expansion.'
+      },
+      {
+        q:'Quantify the synergy potential between TechCo and Meridian\'s regulatory consulting division. Should Meridian pay the £384M asking price?',
+        hint:'Think about revenue synergies (cross-sell into Meridian\'s 800 consulting clients) and cost synergies (shared infrastructure, procurement). Apply a probability and timeline to each synergy. Then make a final pay / don\'t pay recommendation.',
+        model:'<b>Revenue synergies:</b> Meridian has 800 regulatory consulting clients. TechCo has 210 customers — assume 80 overlap. Addressable cross-sell: 720 Meridian clients not yet TechCo customers. If 25% convert over 3 years at average £228K ACV = 180 new clients × £228K = £41M incremental ARR. At 72% gross margin and 10x exit multiple, NPV of synergy ARR ≈ £295M. Even at 10% conversion (72 new clients), synergy NPV ≈ £118M. <b>Cost synergies:</b> Shared cloud infrastructure, procurement (Microsoft, AWS), back-office: estimated £3–5M pa. NPV at 10x ≈ £30–50M. <b>Total synergy range:</b> £148M–£345M. <b>Deal recommendation:</b> Recommend proceeding at up to £420M (slight premium) if: (1) founders sign 3-year earnout tied to ARR targets, (2) SMB strategy agreed pre-close (either fix or exit), (3) integration plan for Meridian cross-sell is fully resourced (dedicated sales team of 15 reps in Year 1). At £384M asking price, this is a fair deal with significant upside if synergies are realised. Walk away if founders are unwilling to earnout or if diligence reveals ARR quality issues (undisclosed churn, contract irregularities).'
+      }
+    ],
+    rubric:['SaaS DD framework depth','ARR quality analysis','Synergy quantification','Clear pay/no-pay recommendation']
+  },
+  {
+    id:'fooddel',type:'Growth Strategy',
+    title:'QuickBite — Growth Plateau',
+    context:'QuickBite is a UK food delivery platform founded in 2018. It grew explosively during COVID and now processes £240M in Gross Merchandise Value (GMV) with 1.4M monthly active users. However, MAU growth has been flat for 8 months and order frequency has declined from 2.8 to 2.3 orders per user per month. The business is loss-making (EBITDA -£12M) and has 14 months of runway. The CEO needs a credible growth strategy to present to investors at a Series C raise in 3 months.',
+    keyData:[
+      {val:'£240M',lbl:'Annual GMV'},
+      {val:'1.4M',lbl:'Monthly active users (flat)'},
+      {val:'2.3x',lbl:'Orders/user/month (was 2.8x)'},
+      {val:'-£12M',lbl:'EBITDA (trailing 12m)'},
+      {val:'14mo',lbl:'Runway remaining'},
+      {val:'68%',lbl:'Market share in home city'},
+    ],
+    background:'<b>Unit economics:</b> Average order value £22. Take rate 28% (platform fee to restaurants). Delivery cost per order £4.80. Contribution margin per order: £22 × 28% − £4.80 = £1.36. Contribution margin %: 6.2%. Fixed costs: £18M pa (tech, marketing, central). <b>Growth history:</b> MAU grew 340% from 2020–2022 on the back of lockdowns and heavy CAC spend (avg CAC in 2021 was £8; now £24). <b>Competitive context:</b> QuickBite has 68% share in its home city (London). Deliveroo and Uber Eats have larger national footprints. QuickBite has not yet expanded beyond London. <b>Restaurant base:</b> 6,200 restaurant partners in London. Average restaurant does 18 QuickBite orders/day. 30% of restaurants joined in the last 12 months.',
+    questions:[
+      {
+        q:'Diagnose the growth plateau. What are the most likely root causes and how would you distinguish between them?',
+        hint:'Break MAU growth into acquisition vs retention. Order frequency (2.8→2.3) is a separate signal. Think about market saturation, product-market fit erosion, competitive pressure, and external factors. What data would you want to see?',
+        model:'<b>Decomposing the plateau:</b> MAU = new users acquired − churned users. If MAU is flat but CAC has tripled (£8→£24), the platform may be hitting the natural ceiling of London\'s food delivery demand — i.e., market saturation in its home geography. Alternative: churn has increased (product quality declining, competition). <b>Frequency decline (2.8→2.3):</b> This is a more alarming signal — existing users are ordering less. Possible causes: (a) restaurant quality declining (new restaurants added are lower quality, reducing satisfaction), (b) pricing — AOV inflation pushing users to order less frequently, (c) competitive switching — users have Deliveroo app and are splitting orders, (d) post-COVID normalisation — users are dining out more. <b>Diagnostic tests:</b> Cohort analysis: are newer user cohorts ordering less than older cohorts? If yes, acquisition quality declining. Churn survey: top 3 reasons churned users left. Restaurant NPS trend: are restaurant ratings declining? <b>Most likely diagnosis:</b> Combination of London market saturation (limited new user pool at acceptable CAC) and frequency erosion from competitive pressure and post-COVID normalisation. The business needs both new geographies and a frequency-driving product intervention.'
+      },
+      {
+        q:'QuickBite has 68% market share in London. Identify and evaluate the main growth vectors available — within London and beyond.',
+        hint:'Use a structured growth framework: existing product/new segments, new geographies, new products/verticals. Be specific about QuickBite\'s position — what are its assets? What can it uniquely leverage? Not all growth vectors are equal.',
+        model:'<b>Growth vector framework:</b> (1) Geographic expansion — most obvious lever. QuickBite has proven playbook in London, strong brand, 6,200 restaurant relationships nationally through chains. Target: Manchester, Birmingham, Leeds (next 3 largest UK cities, combined 4M population). Risk: Deliveroo and Uber Eats already present; CAC will be high. Mitigation: launch with exclusive restaurant partnerships to differentiate. Potential: 500K MAU in new cities by Year 2. (2) Frequency-driving product changes — Subscription: a "QuickBite Pass" (£6.99/mo, free delivery) could lift frequency from 2.3 to 3.5 orders/month. Deliveroo Plus comparable. 20% adoption = 280K subscribers × 1.2 extra orders/month × £22 AOV × 28% take rate = £2.1M incremental monthly GMV take. (3) Vertical expansion — grocery delivery (quick commerce): high-growth adjacency, same logistics infrastructure. Requires dark store investment or retail partnership. Margin per order typically higher than food. (4) B2B / corporate catering — corporate lunch delivery is a large, underserved market. Lower CAC (one B2B deal = 100+ orders/month). QuickBite has no B2B product today. (5) Restaurant advertising platform — charge restaurants for promoted placement. Low capex, high margin. Comparable to Deliveroo\'s sponsored listing product. <b>Priority ranking:</b> Geographic expansion (highest impact, near-term), Subscription pass (quick win, frequency fix), then B2B and advertising in Year 2.'
+      },
+      {
+        q:'Design an 18-month growth roadmap for QuickBite\'s Series C pitch. Include GMV target, key initiatives, and how the business reaches EBITDA breakeven.',
+        hint:'Work backwards from a credible GMV target. Think about what investors want to see: a path to profitability, not just growth. Calculate what GMV is needed to cover the £18M fixed cost base. What contribution margin per order at scale?',
+        model:'<b>Breakeven calculation:</b> Fixed costs £18M pa. Contribution margin per order £1.36. Breakeven orders = £18M / £1.36 = 13.2M orders pa = 1.1M orders/month. Current: 1.4M MAU × 2.3 orders = 3.2M orders/month. Already above breakeven at unit level! Problem is CAC overspend: if marketing budget is £15M of the £18M fixed costs, and is being spent on acquisition at £24 CAC, that\'s 625K new users pa — but if churn = 625K, net zero growth. <b>Roadmap to EBITDA breakeven:</b> Month 1–6: Fix the leaky bucket — reduce CAC by (a) shifting spend to CRM/retention (cheaper than acquisition), (b) referral programme, (c) restaurant partner co-marketing. Target: CAC down to £16, churn -15%. Launch QuickBite Pass (£6.99). Month 6–12: Launch Manchester and Birmingham. Target: 200K MAU in new cities by Month 12. Month 12–18: Launch B2B corporate product with 50 enterprise accounts. Advertising platform for restaurants. <b>Financial targets:</b> MAU: 1.4M → 1.85M. Order frequency: 2.3 → 2.9 (pass effect). GMV: £240M → £320M. Contribution margin: improve from 6.2% to 7.5% (mix of pass subscribers + B2B higher-margin orders). Contribution: £24M. Fixed costs: held flat at £18M (no new headcount hiring, cost discipline). EBITDA: +£6M by Month 18. <b>Series C ask:</b> £35M — £20M for geographic expansion, £8M for tech (pass, B2B product), £7M reserve. Justified by path to breakeven in 18 months and 3-year GMV target of £500M.'
+      }
+    ],
+    rubric:['Root cause diagnosis','Growth vector breadth & prioritisation','Unit economics fluency','Credible financial roadmap']
+  },
+  {
+    id:'edtech',type:'Growth Strategy',
+    title:'LearnPath — Global Scale Strategy',
+    context:'LearnPath is a UK EdTech platform offering professional skills courses (data, coding, business, design) with 520,000 paying subscribers and £64M in revenue. Growth has slowed from 45% to 18% YoY as the UK and Irish markets approach saturation. The board wants to reach 3M paying subscribers globally within 4 years. The CFO notes the business currently generates £8M free cash flow, which sets a natural ceiling on organic investment without external capital.',
+    keyData:[
+      {val:'520K',lbl:'Paying subscribers'},
+      {val:'£64M',lbl:'Annual revenue (ARPU £123)'},
+      {val:'18%',lbl:'Growth rate (was 45%)'},
+      {val:'3M',lbl:'Target subscribers (4yr)'},
+      {val:'£8M',lbl:'Free cash flow pa'},
+      {val:'4.7x',lbl:'Subscriber growth needed'},
+    ],
+    background:'<b>Product:</b> Self-paced video courses + live cohort bootcamps. Monthly subscription £10.99 or annual £99. Completion rate: 34% (industry avg 15% — LearnPath is strong). NPS: 61. <b>Current customer base:</b> 78% UK/Ireland, 12% US, 6% Australia, 4% other. <b>Unit economics:</b> CAC blended £38. LTV £210 (avg 2.1yr subscription). LTV/CAC 5.5x. Gross margin 74%. <b>Market context:</b> Global professional reskilling market estimated £280B, growing 11% pa. US is largest market ($95B). India is fastest-growing (22% pa, but low ARPU — avg WTP ~$3–5/mo). Competition: Coursera, Udemy (US), LinkedIn Learning (enterprise), local players in each market.',
+    questions:[
+      {
+        q:'Identify the main growth levers available to LearnPath and evaluate each on potential impact and feasibility.',
+        hint:'Think across the Ansoff matrix: existing product/new geographies, new products (enterprise, bootcamps, certifications), pricing changes (freemium, B2B), and partnerships. LearnPath has £8M FCF — what can that realistically fund?',
+        model:'<b>Growth levers:</b> (1) Geographic expansion — US is the obvious next market ($95B, English-language, familiar formats). Australia already has 6% of base from organic. CAC in US likely £55–70 (competitive). With £8M FCF, can fund 100K–140K new US subscribers in Year 1 — strong start. India: very large addressable market but $3–5/mo ARPU vs LearnPath\'s £10.99 — economics don\'t work without a separate low-cost product. (2) B2B/enterprise — large enterprises pay £30–80/seat/year for L&D platforms. Single corporate deal (500 seats, £40/seat) = £20K ARR. TAM: FTSE 350 + Fortune 500. LearnPath\'s high NPS and completion rate are compelling selling points. B2B has lower CAC and longer LTV. Downside: long sales cycles, requires a dedicated sales team. (3) Freemium model — offer 5 free courses, convert to paid. Reduces direct CAC. Organic growth from free-to-paid funnel. Risk: dilutes brand perception as "premium" platform. (4) Certification & credentials — partner with professional bodies (e.g. CFA Institute, CIMA) to issue recognised certifications. Significantly increases WTP and differentiation. High development cost but defensible moat. (5) Cohort bootcamps (premium) — 8-week live programmes at £999–£1,499. High margin, high NPS, strong word-of-mouth. Limited scalability but excellent for brand-building. <b>Priority:</b> US expansion + B2B are the two highest-impact levers at LearnPath\'s current scale.'
+      },
+      {
+        q:'LearnPath is debating whether to prioritise the US (large, familiar, competitive) or India (huge, fast-growing, low ARPU). Build a revenue model for both markets over 4 years and make a recommendation.',
+        hint:'For each market: estimate addressable subscribers, achievable market share, ARPU, and required CAC spend. At £8M FCF, what can LearnPath afford? Consider the strategic value beyond pure revenue — which market builds a more durable competitive position?',
+        model:'<b>US model (4yr):</b> Addressable: 80M professional English speakers with WTP for reskilling. Target 1% share = 800K subscribers. ARPU: £95/yr (slightly lower than UK due to Coursera/Udemy competition). Year 1: invest £5M CAC → 70K subscribers (£5M/£70 CAC). Year 2: 180K (compounding). Year 3: 350K. Year 4: 580K. Revenue Year 4: £55M. Cumulative investment: £25M. Breakeven: Year 3. <b>India model (4yr):</b> Addressable: 250M English-speaking professionals. Massive market. But ARPU must be £3–4/mo = £40/yr. Standard product is priced out of market. Would need a separate "LearnPath Lite" product at £3.99/mo. Year 1 investment: £4M. CAC in India estimated £8 (cheap social/digital) → 500K subscribers. Revenue Year 1: £24M. But gross margin on £40 ARPU much lower (higher server costs per user per revenue £). Year 4: 1.5M subscribers × £40 = £60M revenue. <b>Comparison:</b> India produces more subscribers but similar revenue at lower margin. India requires a separate product build (£3–5M). US builds on existing product immediately. US subscribers are more valuable for B2B upsell and certification partnerships. <b>Recommendation:</b> US first in Year 1–2 (existing product, high ARPU, path to B2B). India in Year 3 with purpose-built low-cost product, subsidised by US cash flows. Do not attempt both simultaneously with current FCF.'
+      },
+      {
+        q:'LearnPath needs external capital to hit 3M subscribers in 4 years. How much should they raise, what should they spend it on, and what milestones would justify a strong Series B valuation?',
+        hint:'Work backwards from the 3M subscriber target. Build a simplified model: subscribers needed per year, CAC budget required, plus product investment. What multiple of ARR would a Series B investor pay for this business at Year 4? What milestones de-risk the story?',
+        model:'<b>Subscriber model to 3M:</b> Current 520K. Need to add 2.48M in 4 years. Blended CAC (UK £38, US £65, India £8, weighted avg ~£35 as India scales). Total CAC spend needed: 2.48M × £35 = £86.8M. Plus product investment (India product £4M, B2B platform £5M, certifications £6M) = £15M. Plus working capital and team scale (£10M). Total funding need: £110M. <b>Raise £80M Series B:</b> £8M FCF pa × 4yr = £32M organic. Total capital: £112M. Allocation: £70M CAC & marketing, £25M product, £17M ops/team. <b>Year 4 milestones for strong valuation:</b> 3M subscribers. Revenue: blended ARPU £75 (mix of UK/US premium, India lower) × 3M = £225M ARR. B2B revenue: 500 corporate accounts × avg £8K = £4M ARR. Gross margin: 71%. FCF positive by Year 3. EBITDA margin: 15% by Year 4. <b>Valuation:</b> EdTech SaaS comps at 5–8x ARR for profitable, fast-growing platforms. £225M ARR × 6x = £1.35B valuation (unicorn). Series B at £80M on £200M pre-money = 40% dilution — reasonable for founders. Key de-risking milestones: 100K US subscribers by Month 12 (proves international playbook), first B2B contract by Month 9, India product shipped by Month 18.'
+      }
+    ],
+    rubric:['Growth lever framework','Revenue model accuracy','Capital allocation logic','Milestone-driven narrative']
+  }
+];
+
+const BY_TYPE={
+  profitability:CASES.filter(c=>c.type==='Profitability'),
+  'market-entry':CASES.filter(c=>c.type==='Market Entry'),
+  ma:CASES.filter(c=>c.type==='M&A'),
+  growth:CASES.filter(c=>c.type==='Growth Strategy'),
+  random:CASES
+};
+
+let G={rounds:3,totalTime:900,caseType:'random',roundIdx:0,timeLeft:900,tInt:null,timerOn:false,totalScore:0,roundData:[],currentCase:null,step:0,answers:{},qScores:{},showingModel:{}};
+let selType_='random';
+
+function selType(el){document.querySelectorAll('.type-opt').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');selType_=el.dataset.v;}
+function showS(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function getRand(type){const pool=BY_TYPE[type]||CASES;return pool[Math.floor(Math.random()*pool.length)];}
+function fmtTime(s){return`${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;}
+
+function startGame(){
+  G.rounds=parseInt(document.getElementById('sel-rounds').value)||3;
+  G.totalTime=parseInt(document.getElementById('sel-time').value)||900;
+  G.caseType=selType_;
+  G.roundIdx=0;G.totalScore=0;G.roundData=[];
+  startRound();
+}
+
+function startRound(){
+  G.currentCase=getRand(G.caseType);
+  G.step=0;G.answers={};G.qScores={};G.showingModel={};
+  G.timeLeft=G.totalTime;
+  document.getElementById('g-round-label').textContent=`Round ${G.roundIdx+1} of ${G.rounds}`;
+  document.getElementById('g-score').textContent=G.totalScore;
+  showS('s-game');
+  renderStep();
+  startTimer();
+}
+
+function startTimer(){
+  if(G.tInt)clearInterval(G.tInt);G.timerOn=true;
+  G.tInt=setInterval(()=>{
+    if(!G.timerOn)return;G.timeLeft--;
+    const el=document.getElementById('g-timer');
+    if(el){el.textContent=fmtTime(G.timeLeft);el.className='timer-display'+(G.timeLeft<120?' timer-warn':'');}
+    if(G.timeLeft<=0){clearInterval(G.tInt);G.timerOn=false;}
+  },1000);
+}
+
+function saveAns(){
+  if(G.step>0){const ta=document.getElementById('ta-ans');if(ta)G.answers[G.step-1]=ta.value;}
+}
+
+function goNext(){
+  saveAns();
+  const c=G.currentCase;
+  const totalSteps=c.questions.length+1;
+  if(G.step===totalSteps){advanceRound();return;}
+  G.step++;renderStep();
+}
+function goPrev(){
+  saveAns();
+  if(G.step>0){G.step--;renderStep();}
+}
+
+function renderStep(){
+  const c=G.currentCase;
+  const totalSteps=c.questions.length+1;
+  const prev=document.getElementById('g-prev');
+  const next=document.getElementById('g-next');
+  prev.style.visibility=G.step>0?'visible':'hidden';
+
+  const dots=Array.from({length:totalSteps},(_,i)=>`<div class="dot ${i<G.step?'done':i===G.step?'active':''}"></div>`).join('');
+
+  if(G.step===0){
+    document.getElementById('g-body').innerHTML=`
+      <div class="step-dots">${dots}</div>
+      <div class="case-card">
+        <div><div class="case-type">${c.type}</div><div class="case-title">${c.title}</div></div>
+        <div class="case-context">${c.context}</div>
+        <div>
+          <div class="section-label">Key data</div>
+          <div class="data-grid">${c.keyData.map(d=>`<div class="data-tile"><div class="data-val">${d.val}</div><div class="data-lbl">${d.lbl}</div></div>`).join('')}</div>
+        </div>
+        <div>
+          <div class="section-label">Background</div>
+          <div class="info-block">${c.background}</div>
+        </div>
+        <div>
+          <div class="section-label">Scoring dimensions</div>
+          <div class="rubric-row">${c.rubric.map(r=>`<span class="rubric-tag">${r}</span>`).join('')}</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--color-text-secondary);text-align:center;margin-top:.625rem">Study the case, then work through ${c.questions.length} questions. Reveal model answers after each.</p>`;
+    next.textContent='Start →';
+  } else if(G.step<=c.questions.length){
+    const qi=G.step-1;
+    const q=c.questions[qi];
+    const picked=G.qScores[qi];
+    const showing=G.showingModel[qi];
+    const scoreColors=['picked-1','picked-2','picked-3'];
+    const scoreLabels=['Weak','Solid','Strong'];
+    document.getElementById('g-body').innerHTML=`
+      <div class="step-dots">${dots}</div>
+      <div class="q-card">
+        <div class="q-num">Question ${G.step} of ${c.questions.length}</div>
+        <div class="q-text">${q.q}</div>
+        <div class="q-hint">${q.hint}</div>
+        <textarea id="ta-ans" placeholder="Write your answer here…" rows="5">${G.answers[qi]||''}</textarea>
+        <button class="show-ans-btn" onclick="toggleModel(${qi})">${showing?'Hide model answer':'Show model answer'}</button>
+        ${showing?`<div class="model-ans"><div class="model-label">Model answer</div><div class="model-text">${q.model}</div></div>`:''}
+        <div class="self-score">
+          <div class="self-label">How did you do?</div>
+          <div class="score-btns">
+            ${[0,1,2].map(s=>`<button class="score-btn ${picked===s?scoreColors[s]:''}" onclick="pickScore(${qi},${s})">${scoreLabels[s]}</button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    next.textContent=G.step===c.questions.length?'See round summary →':'Next →';
+  } else {
+    renderRoundSummary();
+  }
+}
+
+function toggleModel(qi){
+  saveAns();
+  G.showingModel[qi]=!G.showingModel[qi];
+  renderStep();
+}
+
+function pickScore(qi,score){
+  const prev=G.qScores[qi];
+  const pts=[5,8,10];
+  if(prev!==undefined)G.totalScore-=pts[prev];
+  G.qScores[qi]=score;
+  G.totalScore+=pts[score];
+  document.getElementById('g-score').textContent=G.totalScore;
+  renderStep();
+}
+
+function renderRoundSummary(){
+  const c=G.currentCase;
+  const pts=[5,8,10];
+  const labels=['Weak (5pts)','Solid (8pts)','Strong (10pts)'];
+  const colors=['#E24B4A','#EF9F27','#1D9E75'];
+  const roundScore=c.questions.reduce((s,_,i)=>s+(G.qScores[i]!==undefined?pts[G.qScores[i]]:0),0);
+  const maxScore=c.questions.length*10;
+  document.getElementById('g-body').innerHTML=`
+    <div class="round-summary">
+      <div>
+        <div style="font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-secondary);margin-bottom:.375rem">Round ${G.roundIdx+1} score</div>
+        <div class="rs-score-row"><div class="rs-big">${roundScore}</div><div class="rs-max">/ ${maxScore}</div></div>
+      </div>
+      <div class="rs-breakdown">
+        ${c.questions.map((q,i)=>{
+          const s=G.qScores[i];const score=s!==undefined?pts[s]:0;const col=s!==undefined?colors[s]:'var(--color-border-secondary)';
+          return`<div class="rs-q-row"><div class="rs-q-name" style="font-size:12px">Q${i+1}: ${q.q.substring(0,50)}…</div><div class="rs-bar"><div class="rs-fill" style="width:${Math.round((score/10)*100)}%;background:${col}"></div></div><div class="rs-q-score">${score}/10</div></div>`;
+        }).join('')}
+      </div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:1.65;padding:.75rem;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:.5px solid var(--color-border-tertiary)">
+        ${roundScore>=25?'Great round — you\'re demonstrating strong consulting instincts. Focus on adding precision to your quantitative reasoning.':roundScore>=18?'Solid effort. Your structure is coming together — push yourself to go deeper on quantification and make bolder recommendations.':'Keep practising. Focus on leading with a clear hypothesis and always structuring before you analyse.'}
+      </div>
+    </div>`;
+  document.getElementById('g-prev').style.visibility='hidden';
+  document.getElementById('g-next').textContent=G.roundIdx>=G.rounds-1?'Final results →':'Next round →';
+}
+
+function advanceRound(){
+  const c=G.currentCase;
+  const pts=[5,8,10];
+  const roundScore=c.questions.reduce((s,_,i)=>s+(G.qScores[i]!==undefined?pts[G.qScores[i]]:0),0);
+  G.roundData.push({title:c.title,type:c.type,score:roundScore,max:c.questions.length*10});
+  G.roundIdx++;
+  if(G.roundIdx>=G.rounds){showResults();return;}
+  startRound();
+}
+
+function showResults(){
+  G.timerOn=false;clearInterval(G.tInt);
+  const max=G.roundData.reduce((s,r)=>s+r.max,0);
+  const pct=max>0?Math.round((G.totalScore/max)*100):0;
+  const grade=pct>=80?'Partner material':pct>=65?'Senior associate level':pct>=50?'Associate level — keep drilling':'Analyst in progress';
+  document.getElementById('r-sub').textContent=`${G.totalScore} / ${max} points (${pct}%)`;
+  document.getElementById('r-grade').textContent=grade;
+  const topScore=Math.max(...G.roundData.map(r=>r.score),1);
+  document.getElementById('r-list').innerHTML=G.roundData.map((r,i)=>`
+    <div class="rl-row">
+      <div class="rl-rank">${i+1}</div>
+      <div style="flex:1">
+        <div class="rl-name">${r.title}</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">${r.type}</div>
+      </div>
+      <div class="rl-bar"><div class="rl-fill" style="width:${Math.round((r.score/topScore)*100)}%"></div></div>
+      <div class="rl-score">${r.score}/${r.max}</div>
+    </div>`).join('');
+  showS('s-results');
+}
+</script>

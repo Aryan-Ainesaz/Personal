@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CaseForge — Consulting Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c26;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f0f5;
+  --muted: #8888a0;
+  --accent: #7c6dfa;
+  --accent2: #4fd1c5;
+  --accent3: #f6ad55;
+  --danger: #fc8181;
+  --success: #68d391;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow-x: hidden; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* screens */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ---- LANDING ---- */
+#landing { align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.bg-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 48px 48px; opacity: 0.5; }
+.bg-glow { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(124,109,250,0.12) 0%, transparent 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.landing-inner { position: relative; text-align: center; padding: 2rem; max-width: 560px; }
+.logo { font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 2rem; }
+.landing-title { font-family: var(--font-display); font-size: clamp(3rem, 8vw, 5.5rem); font-weight: 800; line-height: 0.95; margin-bottom: 1.5rem; }
+.landing-title span { color: var(--accent); }
+.landing-sub { color: var(--muted); font-size: 16px; line-height: 1.7; margin-bottom: 2.5rem; max-width: 400px; margin-left: auto; margin-right: auto; }
+.btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { font-family: var(--font-body); font-size: 14px; font-weight: 500; padding: 12px 28px; border-radius: 8px; cursor: pointer; border: none; transition: all 0.2s; letter-spacing: 0.02em; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #9080fb; transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--surface2); }
+.btn-sm { padding: 8px 18px; font-size: 13px; }
+.btn-danger { background: rgba(252,129,129,0.15); color: var(--danger); border: 1px solid rgba(252,129,129,0.3); }
+.btn-success { background: rgba(104,211,145,0.15); color: var(--success); border: 1px solid rgba(104,211,145,0.3); }
+
+/* ---- SETUP (HOST) ---- */
+#setup { align-items: center; justify-content: center; padding: 2rem; }
+.setup-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 2rem; width: 100%; max-width: 520px; }
+.setup-card h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 1.5rem; }
+.field { margin-bottom: 1.25rem; }
+.field label { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.field input, .field select { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--font-body); font-size: 15px; outline: none; transition: border-color 0.2s; }
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field select option { background: var(--surface2); }
+.rounds-selector { display: flex; gap: 8px; }
+.round-opt { flex: 1; text-align: center; padding: 10px; border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 500; transition: all 0.2s; }
+.round-opt.selected { border-color: var(--accent); background: rgba(124,109,250,0.12); color: var(--accent); }
+
+/* ---- JOIN ---- */
+#join { align-items: center; justify-content: center; padding: 2rem; }
+.join-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 2rem; width: 100%; max-width: 480px; }
+.join-card h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 0.5rem; }
+.join-card p { color: var(--muted); font-size: 14px; margin-bottom: 1.5rem; }
+.team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+.team-tile { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; transition: all 0.2s; text-align: left; }
+.team-tile:hover { border-color: var(--border2); background: var(--surface); }
+.team-tile.selected { border-color: var(--accent); background: rgba(124,109,250,0.1); }
+.team-tile.full { opacity: 0.4; cursor: not-allowed; }
+.team-tile-name { font-weight: 500; font-size: 15px; margin-bottom: 4px; }
+.team-tile-count { font-size: 12px; color: var(--muted); }
+.player-name-row { display: flex; gap: 8px; }
+.player-name-row input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--font-body); font-size: 15px; outline: none; }
+.player-name-row input:focus { border-color: var(--accent); }
+
+/* ---- HOST DASHBOARD ---- */
+#host-dash { flex-direction: column; padding: 1.5rem; overflow-y: auto; }
+.dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: gap; gap: 12px; }
+.dash-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px; letter-spacing: 0.04em; }
+.pill-accent { background: rgba(124,109,250,0.15); color: var(--accent); border: 1px solid rgba(124,109,250,0.3); }
+.pill-teal { background: rgba(79,209,197,0.12); color: var(--accent2); border: 1px solid rgba(79,209,197,0.25); }
+.pill-amber { background: rgba(246,173,85,0.12); color: var(--accent3); border: 1px solid rgba(246,173,85,0.25); }
+.pill-red { background: rgba(252,129,129,0.12); color: var(--danger); border: 1px solid rgba(252,129,129,0.25); }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+.stat-val { font-family: var(--font-display); font-size: 28px; font-weight: 700; }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+.timer-val { color: var(--accent); }
+.timer-warn { color: var(--danger) !important; }
+.section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.team-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+.team-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.team-card-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.team-score-big { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--accent); }
+.case-tag { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.case-name { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s; }
+.member-list { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.leaderboard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem; }
+.lb-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.lb-row:last-child { border-bottom: none; }
+.lb-rank { font-family: var(--font-display); font-size: 18px; font-weight: 800; color: var(--muted); width: 28px; }
+.lb-rank.gold { color: var(--accent3); }
+.lb-rank.silver { color: #aaa; }
+.lb-rank.bronze { color: #cd7f32; }
+.lb-name { flex: 1; font-weight: 500; font-size: 14px; }
+.lb-score { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.lb-bar { flex: 2; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.lb-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; transition: width 0.6s; }
+.host-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---- PLAYER VIEW ---- */
+#player-view { flex-direction: column; overflow-y: auto; }
+.player-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
+.player-team-badge { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--accent); }
+.player-body { flex: 1; padding: 1.5rem; max-width: 680px; width: 100%; margin: 0 auto; }
+.case-hero { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+.case-type-badge { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.75rem; }
+.case-hero h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin-bottom: 0.75rem; }
+.case-hero p { color: var(--muted); font-size: 14px; line-height: 1.75; }
+.rubric-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1rem; }
+.rubric-tag { font-size: 11px; padding: 4px 10px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+.q-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; }
+.q-num { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+.q-text { font-size: 15px; font-weight: 500; line-height: 1.6; margin-bottom: 1rem; }
+.q-textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 12px 14px; color: var(--text); font-family: var(--font-body); font-size: 14px; line-height: 1.7; resize: vertical; min-height: 120px; outline: none; transition: border-color 0.2s; }
+.q-textarea:focus { border-color: var(--accent); }
+.step-dots { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); transition: all 0.3s; }
+.dot.active { background: var(--accent); width: 18px; border-radius: 3px; }
+.dot.done { background: var(--success); }
+.nav-row { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+.submitted-state { text-align: center; padding: 3rem 1.5rem; }
+.submitted-state .check-icon { font-size: 48px; margin-bottom: 1rem; }
+.submitted-state h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-bottom: 0.5rem; }
+.submitted-state p { color: var(--muted); font-size: 14px; }
+.waiting-state { text-align: center; padding: 4rem 1.5rem; }
+.pulse { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); animation: pulse 1.5s infinite; margin-right: 8px; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+/* ---- RESULTS ---- */
+#results { flex-direction: column; align-items: center; padding: 2rem; overflow-y: auto; }
+.results-inner { width: 100%; max-width: 620px; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin: 2rem 0; }
+.podium-slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.podium-block { border-radius: 8px 8px 0 0; width: 90px; display: flex; align-items: center; justify-content: center; }
+.podium-block.p1 { height: 100px; background: linear-gradient(180deg, rgba(246,173,85,0.3), rgba(246,173,85,0.1)); border: 1px solid rgba(246,173,85,0.4); }
+.podium-block.p2 { height: 70px; background: linear-gradient(180deg, rgba(160,160,170,0.3), rgba(160,160,170,0.1)); border: 1px solid rgba(160,160,170,0.3); }
+.podium-block.p3 { height: 50px; background: linear-gradient(180deg, rgba(205,127,50,0.3), rgba(205,127,50,0.1)); border: 1px solid rgba(205,127,50,0.3); }
+.podium-name { font-family: var(--font-display); font-size: 13px; font-weight: 700; text-align: center; }
+.podium-score { font-size: 12px; color: var(--muted); }
+.results-list { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.rl-row { display: flex; align-items: center; gap: 14px; padding: 14px 1.25rem; border-bottom: 1px solid var(--border); }
+.rl-row:last-child { border-bottom: none; }
+
+/* ---- WAITING LOBBY ---- */
+#lobby { align-items: center; justify-content: center; padding: 2rem; }
+.lobby-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 2rem; width: 100%; max-width: 580px; }
+.lobby-card h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 0.5rem; }
+.lobby-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.25rem 0; }
+.lobby-team { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.lobby-team-name { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.lobby-member { font-size: 13px; color: var(--muted); padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+.lobby-member::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+
+/* util */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+.text-muted { color: var(--muted); }
+.text-accent { color: var(--accent); }
+.mt1 { margin-top: 0.5rem; }
+.mt2 { margin-top: 1rem; }
+.mt3 { margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="screen active">
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+  <div class="landing-inner">
+    <div class="logo">CaseForge</div>
+    <h1 class="landing-title">MBB-Style<br><span>Case</span><br>Simulation</h1>
+    <p class="landing-sub">Real consulting cases. Timed rounds. AI-powered feedback. Compete as a team.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="showScreen('setup')">Host a game</button>
+      <button class="btn btn-ghost" onclick="showScreen('join')">Join a game</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="setup" class="screen">
+  <div class="setup-card">
+    <h2>Game setup</h2>
+    <div class="field">
+      <label>Game code</label>
+      <input type="text" id="game-code-input" placeholder="e.g. CASE24" maxlength="8" />
+    </div>
+    <div class="field">
+      <label>Number of teams</label>
+      <input type="number" id="setup-teams" min="2" max="10" value="3" />
+    </div>
+    <div class="field">
+      <label>Team names (comma-separated)</label>
+      <input type="text" id="setup-teamnames" placeholder="Alpha, Bravo, Charlie" />
+    </div>
+    <div class="field">
+      <label>Case type</label>
+      <select id="setup-casetype">
+        <option value="random">Random mix</option>
+        <option value="profitability">Profitability</option>
+        <option value="market-entry">Market entry</option>
+        <option value="ma">M&A</option>
+        <option value="growth">Growth strategy</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Rounds</label>
+      <div class="rounds-selector">
+        <div class="round-opt" onclick="selectRounds(3,this)">3</div>
+        <div class="round-opt selected" onclick="selectRounds(4,this)">4</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="btn-row" style="justify-content:flex-start;">
+      <button class="btn btn-primary" onclick="hostGame()">Launch game</button>
+      <button class="btn btn-ghost btn-sm" onclick="showScreen('landing')">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOIN -->
+<div id="join" class="screen">
+  <div class="join-card">
+    <h2>Join a game</h2>
+    <p>Enter the game code your host shared</p>
+    <div class="field">
+      <label>Game code</label>
+      <input type="text" id="join-code" placeholder="e.g. CASE24" maxlength="8" style="text-transform:uppercase;letter-spacing:0.1em;" />
+    </div>
+    <div class="field">
+      <label>Your name</label>
+      <input type="text" id="join-name" placeholder="Enter your name" />
+    </div>
+    <div id="join-teams-area" style="display:none;">
+      <div class="field"><label>Pick your team</label></div>
+      <div class="team-grid" id="team-grid"></div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-start;">
+      <button class="btn btn-primary" onclick="findGame()" id="find-btn">Find game</button>
+      <button class="btn btn-ghost btn-sm" onclick="showScreen('landing')">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOBBY (host waiting) -->
+<div id="lobby" class="screen">
+  <div class="lobby-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+      <h2>Waiting for players</h2>
+      <span class="pill pill-accent" id="lobby-code-display"></span>
+    </div>
+    <p class="text-muted" style="font-size:14px;margin-bottom:1.25rem;">Share the game code. Players join at this page and pick their team.</p>
+    <div class="lobby-teams" id="lobby-teams"></div>
+    <div class="divider"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startRound()">Start Round 1</button>
+      <button class="btn btn-ghost btn-sm" onclick="showScreen('landing')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOST DASHBOARD -->
+<div id="host-dash" class="screen">
+  <div class="dash-header">
+    <div>
+      <div class="dash-title" id="dash-title">Round 1 — Live</div>
+      <div class="text-muted" style="font-size:13px;margin-top:4px;" id="dash-sub"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="pill pill-teal" id="dash-round-pill">Round 1 / 4</span>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val timer-val" id="dash-timer">15:00</div>
+      <div class="stat-label">Time left</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="dash-submissions">0/0</div>
+      <div class="stat-label">Submitted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="dash-round-num">1</div>
+      <div class="stat-label">Round</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="dash-teams-count">0</div>
+      <div class="stat-label">Teams</div>
+    </div>
+  </div>
+  <div class="section-title">Teams & cases</div>
+  <div class="teams-grid" id="dash-teams-grid"></div>
+  <div class="section-title">Leaderboard</div>
+  <div class="leaderboard" id="dash-leaderboard"></div>
+  <div class="host-actions">
+    <button class="btn btn-ghost btn-sm" onclick="toggleTimer()" id="pause-btn">⏸ Pause</button>
+    <button class="btn btn-ghost btn-sm" onclick="addTime(60)">+1 min</button>
+    <button class="btn btn-ghost btn-sm" onclick="nextRound()">Next round →</button>
+    <button class="btn btn-success btn-sm" onclick="endGame()">End & results</button>
+  </div>
+</div>
+
+<!-- PLAYER VIEW -->
+<div id="player-view" class="screen">
+  <div class="player-header">
+    <div>
+      <div class="player-team-badge" id="pv-team-name">Team Alpha</div>
+      <div style="font-size:12px;color:var(--muted);" id="pv-player-name">Player</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-family:var(--font-display);font-size:20px;font-weight:700;" id="pv-timer">15:00</div>
+      <div style="font-size:11px;color:var(--muted);">remaining</div>
+    </div>
+  </div>
+  <div class="player-body" id="player-body"></div>
+  <div class="nav-row" id="nav-row">
+    <button class="btn btn-ghost btn-sm" onclick="prevStep()" id="pv-prev" style="visibility:hidden;">← Back</button>
+    <button class="btn btn-primary btn-sm" onclick="nextStep()" id="pv-next">Next →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen">
+  <div class="results-inner">
+    <div style="text-align:center;margin-bottom:1rem;">
+      <div class="logo">CaseForge</div>
+      <h1 style="font-family:var(--font-display);font-size:32px;font-weight:800;">Final Results</h1>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="results-list" id="results-list"></div>
+    <div class="btn-row" style="margin-top:1.5rem;justify-content:center;">
+      <button class="btn btn-primary" onclick="showScreen('landing')">New game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CASES = {
+  profitability: [
+    { title: "RetailCo profit decline", type: "Profitability", context: "RetailCo, a mid-size UK fashion retailer, has seen profits drop 30% over 18 months despite stable revenues of £450M. The CEO has hired your team to identify the root cause and recommend a path to recovery.", questions: ["What are the main branches of a profitability framework you would apply here? Walk through your structure.", "Revenue is stable but costs have risen significantly. Which cost categories would you investigate first and why?", "You discover logistics costs have risen 45% due to a new 3PL contract. What would you recommend to management?"], rubric: ["Framework structure", "Hypothesis-driven thinking", "Quantitative reasoning", "Clear recommendation"] },
+    { title: "BrewCo margin squeeze", type: "Profitability", context: "BrewCo, a craft beer manufacturer with £120M revenue, has seen EBITDA margins fall from 18% to 9% in two years. Raw material costs are up, but so is competition.", questions: ["How would you structure your initial analysis of BrewCo's margin issue?", "You find barley costs are up 60% globally. What levers does BrewCo have to protect margins?", "BrewCo's premium segment is growing but their standard range is loss-making. What would you advise?"], rubric: ["Cost vs revenue split", "External vs internal factors", "Portfolio strategy", "Actionable recommendation"] }
+  ],
+  "market-entry": [
+    { title: "NeoBank EU expansion", type: "Market Entry", context: "A UK-based neobank with 3M customers is considering expanding into Germany, France, or Poland. They have £80M to deploy and want profitability in the new market within 3 years.", questions: ["What framework would you use to evaluate which market to enter?", "Germany has strong incumbents. How would you assess the competitive landscape?", "Which market would you recommend and what would your go-to-market strategy be?"], rubric: ["Market sizing", "Competitive analysis", "Risk assessment", "Market recommendation"] },
+    { title: "MedTech Asia entry", type: "Market Entry", context: "A European medical devices company (€600M revenue) wants to enter Asia. They are considering India, Japan, or Singapore as first entry point.", questions: ["What are the key factors to assess when entering a regulated industry in a new geography?", "India is price-sensitive but large. Japan is premium but complex. How do you frame this trade-off?", "Recommend an entry strategy including market, mode of entry, and 3-year milestones."], rubric: ["Regulatory awareness", "Market sizing", "Entry mode analysis", "Milestone roadmap"] }
+  ],
+  ma: [
+    { title: "TechCo SaaS acquisition", type: "M&A", context: "A FTSE 100 conglomerate is considering acquiring TechCo, a SaaS business with £40M ARR growing at 35% YoY. The asking price is £320M (8x ARR).", questions: ["What are the key dimensions of a due diligence framework for a SaaS acquisition?", "The target has 120% net revenue retention but high SMB churn. How does this affect your valuation?", "At 8x ARR, is this fair? What synergies would justify the premium?"], rubric: ["DD framework", "SaaS metrics", "Valuation reasoning", "Synergy analysis"] },
+    { title: "Consumer brand merger", type: "M&A", context: "Two mid-size consumer goods companies are considering a merger. Combined revenue would be £800M. Both operate in adjacent categories (beverages and snacks).", questions: ["What strategic rationale would justify this merger?", "What are the biggest integration risks and how would you manage them?", "How would you structure the 100-day post-merger integration plan?"], rubric: ["Strategic logic", "Risk identification", "Integration planning", "Value creation"] }
+  ],
+  growth: [
+    { title: "FoodDelivery growth plateau", type: "Growth Strategy", context: "A food delivery platform has plateaued at £200M GMV after 4 years of rapid growth. Monthly active users have been flat for 6 months.", questions: ["What are the potential root causes of the growth plateau?", "The platform has 85% market share in its home city. Where should it look for the next phase of growth?", "Design a growth strategy for the next 18 months with clear priorities and expected impact."], rubric: ["Diagnosis quality", "Growth vector identification", "Prioritisation", "18-month roadmap"] },
+    { title: "EdTech global scale", type: "Growth Strategy", context: "An online learning platform with 500K paying subscribers in the UK wants to scale to 5M globally within 3 years. Current ARPU is £120/year.", questions: ["What are the main growth levers available to the platform?", "They are considering US, India, and Southeast Asia as target markets. How would you prioritise?", "Build a high-level growth model — what assumptions drive reaching 5M subscribers?"], rubric: ["Growth levers", "Market prioritisation", "Revenue modelling", "Realistic assumptions"] }
+  ]
+};
+
+const ALL_CASES = Object.values(CASES).flat();
+
+let G = {
+  code: '', teams: [], rounds: 4, caseType: 'random', currentRound: 0,
+  timeLeft: 900, timerInterval: null, timerRunning: false,
+  roundCases: [], submissions: {}
+};
+
+let P = { teamIdx: -1, name: '', step: 0, answers: {}, submitted: false };
+
+let selectedRounds = 4;
+
+function selectRounds(n, el) {
+  selectedRounds = n;
+  document.querySelectorAll('.round-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function getRandCase(type) {
+  if (type === 'random') return ALL_CASES[Math.floor(Math.random() * ALL_CASES.length)];
+  const pool = CASES[type] || ALL_CASES;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function assignCases() {
+  const used = new Set();
+  G.roundCases = G.teams.map((_, i) => {
+    let c, tries = 0;
+    do { c = getRandCase(G.caseType); tries++; } while (used.has(c.title) && tries < 20);
+    used.add(c.title);
+    return c;
+  });
+}
+
+function hostGame() {
+  const code = document.getElementById('game-code-input').value.trim().toUpperCase() || 'CASE' + Math.floor(1000 + Math.random() * 9000);
+  const n = parseInt(document.getElementById('setup-teams').value) || 3;
+  const namesRaw = document.getElementById('setup-teamnames').value;
+  const names = namesRaw ? namesRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+  G.code = code;
+  G.rounds = selectedRounds;
+  G.caseType = document.getElementById('setup-casetype').value;
+  G.teams = [];
+  for (let i = 0; i < n; i++) {
+    G.teams.push({ name: names[i] || `Team ${i+1}`, members: [], score: 0, roundScores: [] });
+  }
+  G.currentRound = 0;
+  document.getElementById('lobby-code-display').textContent = '# ' + code;
+  renderLobby();
+  showScreen('lobby');
+}
+
+function renderLobby() {
+  const c = document.getElementById('lobby-teams');
+  c.innerHTML = G.teams.map((t, i) => `
+    <div class="lobby-team">
+      <div class="lobby-team-name">${t.name}</div>
+      ${t.members.length ? t.members.map(m => `<div class="lobby-member">${m}</div>`).join('') : '<div style="font-size:12px;color:var(--muted);">No players yet</div>'}
+    </div>`).join('');
+}
+
+function findGame() {
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  const name = document.getElementById('join-name').value.trim();
+  if (!name) { alert('Enter your name first'); return; }
+  if (code !== G.code) { alert('Game code not found. Make sure the host has launched the game.'); return; }
+  const area = document.getElementById('join-teams-area');
+  area.style.display = 'block';
+  const grid = document.getElementById('team-grid');
+  grid.innerHTML = G.teams.map((t, i) => `
+    <div class="team-tile" onclick="selectTeam(${i}, this, '${name}')">
+      <div class="team-tile-name">${t.name}</div>
+      <div class="team-tile-count">${t.members.length} player${t.members.length !== 1 ? 's' : ''}</div>
+    </div>`).join('');
+  document.getElementById('find-btn').style.display = 'none';
+}
+
+function selectTeam(idx, el, name) {
+  document.querySelectorAll('.team-tile').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  P.teamIdx = idx;
+  P.name = name;
+  if (!G.teams[idx].members.includes(name)) G.teams[idx].members.push(name);
+  renderLobby();
+  setTimeout(() => {
+    if (G.currentRound === 0) {
+      showWaiting();
+    } else {
+      loadPlayerView();
+    }
+  }, 400);
+}
+
+function showWaiting() {
+  showScreen('player-view');
+  document.getElementById('pv-team-name').textContent = G.teams[P.teamIdx].name;
+  document.getElementById('pv-player-name').textContent = P.name;
+  document.getElementById('pv-timer').textContent = '—';
+  document.getElementById('nav-row').style.display = 'none';
+  document.getElementById('player-body').innerHTML = `
+    <div class="waiting-state">
+      <div style="margin-bottom:1.5rem;font-size:32px;">⏳</div>
+      <h2 style="font-family:var(--font-display);font-size:22px;font-weight:700;margin-bottom:0.5rem;">You're in — ${G.teams[P.teamIdx].name}</h2>
+      <p class="text-muted" style="margin-bottom:2rem;">Waiting for the host to start the game…</p>
+      <div><span class="pulse"></span><span style="font-size:13px;color:var(--muted);">Waiting for host</span></div>
+    </div>`;
+}
+
+function startRound() {
+  G.currentRound++;
+  G.timeLeft = 900;
+  G.submissions = {};
+  assignCases();
+  renderHostDash();
+  showScreen('host-dash');
+  startTimer();
+}
+
+function renderHostDash() {
+  document.getElementById('dash-title').textContent = `Round ${G.currentRound} — Live`;
+  document.getElementById('dash-round-pill').textContent = `Round ${G.currentRound} / ${G.rounds}`;
+  document.getElementById('dash-round-num').textContent = G.currentRound;
+  document.getElementById('dash-teams-count').textContent = G.teams.length;
+  document.getElementById('dash-sub').textContent = `Game code: ${G.code}`;
+  renderTeamCards();
+  renderLeaderboard();
+  updateSubmissions();
+}
+
+function renderTeamCards() {
+  const grid = document.getElementById('dash-teams-grid');
+  grid.innerHTML = G.teams.map((t, i) => {
+    const c = G.roundCases[i];
+    const submitted = G.submissions[i];
+    const pct = submitted ? 100 : 0;
+    return `<div class="team-card">
+      <div class="team-card-header">
+        <div class="team-card-name">${t.name}</div>
+        <div class="team-score-big">${t.score}</div>
+      </div>
+      <div class="case-tag">${c ? c.type : '—'}</div>
+      <div class="case-name">${c ? c.title : '—'}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="member-list">${t.members.length ? t.members.join(', ') : 'No players'}</div>
+      ${submitted ? '<div style="font-size:11px;color:var(--success);margin-top:6px;">✓ Submitted</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderLeaderboard() {
+  const sorted = [...G.teams].map((t,i) => ({...t, idx:i})).sort((a,b) => b.score - a.score);
+  const max = sorted[0]?.score || 1;
+  const ranks = ['gold','silver','bronze'];
+  document.getElementById('dash-leaderboard').innerHTML = sorted.map((t, i) => `
+    <div class="lb-row">
+      <div class="lb-rank ${ranks[i] || ''}">${i+1}</div>
+      <div class="lb-name">${t.name}</div>
+      <div class="lb-bar"><div class="lb-fill" style="width:${Math.max(4,(t.score/Math.max(max,1))*100)}%"></div></div>
+      <div class="lb-score">${t.score} pts</div>
+    </div>`).join('');
+}
+
+function updateSubmissions() {
+  const count = Object.keys(G.submissions).length;
+  document.getElementById('dash-submissions').textContent = `${count}/${G.teams.length}`;
+}
+
+function startTimer() {
+  G.timerRunning = true;
+  document.getElementById('pause-btn').textContent = '⏸ Pause';
+  G.timerInterval = setInterval(() => {
+    if (G.timeLeft > 0) { G.timeLeft--; updateTimerDisplays(); }
+    else { clearInterval(G.timerInterval); G.timerRunning = false; }
+  }, 1000);
+}
+
+function toggleTimer() {
+  if (G.timerRunning) {
+    clearInterval(G.timerInterval); G.timerRunning = false;
+    document.getElementById('pause-btn').textContent = '▶ Resume';
+  } else { startTimer(); }
+}
+
+function addTime(secs) { G.timeLeft += secs; updateTimerDisplays(); }
+
+function fmtTime(s) { return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`; }
+
+function updateTimerDisplays() {
+  const str = fmtTime(G.timeLeft);
+  const warn = G.timeLeft < 120;
+  const dEl = document.getElementById('dash-timer');
+  const pEl = document.getElementById('pv-timer');
+  if (dEl) { dEl.textContent = str; dEl.className = warn ? 'stat-val timer-warn' : 'stat-val timer-val'; }
+  if (pEl) { pEl.textContent = str; pEl.style.color = warn ? 'var(--danger)' : 'var(--text)'; }
+}
+
+function nextRound() {
+  if (G.currentRound >= G.rounds) { endGame(); return; }
+  G.teams.forEach((t, i) => {
+    if (!G.submissions[i]) t.score += 0;
+  });
+  startRound();
+}
+
+function endGame() {
+  clearInterval(G.timerInterval);
+  renderResults();
+  showScreen('results');
+}
+
+function renderResults() {
+  const sorted = [...G.teams].map((t,i) => ({...t,idx:i})).sort((a,b) => b.score - a.score);
+  const podium = document.getElementById('podium');
+  const order = [1,0,2];
+  const blocks = ['p2','p1','p3'];
+  const labels = ['🥈','🥇','🥉'];
+  podium.innerHTML = order.map((rank, pi) => {
+    const t = sorted[rank];
+    if (!t) return '';
+    return `<div class="podium-slot">
+      <div class="podium-name">${t.name}</div>
+      <div class="podium-score">${t.score} pts</div>
+      <div class="podium-block ${blocks[pi]}">${labels[pi]}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('results-list').innerHTML = sorted.map((t,i) => `
+    <div class="rl-row">
+      <div style="font-family:var(--font-display);font-size:18px;font-weight:800;width:28px;color:var(--muted);">${i+1}</div>
+      <div style="flex:1;font-weight:500;">${t.name}</div>
+      <div style="font-family:var(--font-display);font-weight:700;font-size:16px;">${t.score} pts</div>
+    </div>`).join('');
+}
+
+function loadPlayerView() {
+  P.step = 0; P.answers = {}; P.submitted = false;
+  document.getElementById('pv-team-name').textContent = G.teams[P.teamIdx].name;
+  document.getElementById('pv-player-name').textContent = P.name;
+  document.getElementById('nav-row').style.display = 'flex';
+  showScreen('player-view');
+  renderPlayerStep();
+  updateTimerDisplays();
+}
+
+function renderPlayerStep() {
+  const c = G.roundCases[P.teamIdx];
+  if (!c) return;
+  const totalSteps = c.questions.length + 1;
+  const body = document.getElementById('player-body');
+  const prevBtn = document.getElementById('pv-prev');
+  const nextBtn = document.getElementById('pv-next');
+  const dots = Array.from({length: totalSteps}, (_,i) =>
+    `<div class="dot ${i < P.step ? 'done' : i === P.step ? 'active' : ''}"></div>`).join('');
+
+  prevBtn.style.visibility = P.step > 0 ? 'visible' : 'hidden';
+
+  if (P.step === 0) {
+    body.innerHTML = `<div class="step-dots">${dots}</div>
+      <div class="case-hero">
+        <div class="case-type-badge">${c.type}</div>
+        <h2>${c.title}</h2>
+        <p>${c.context}</p>
+        <div class="rubric-row">${c.rubric.map(r => `<span class="rubric-tag">${r}</span>`).join('')}</div>
+      </div>
+      <p class="text-muted" style="font-size:13px;text-align:center;">Read the case, then work through ${c.questions.length} questions with your team.</p>`;
+    nextBtn.textContent = 'Start →';
+  } else if (P.step <= c.questions.length) {
+    const qIdx = P.step - 1;
+    body.innerHTML = `<div class="step-dots">${dots}</div>
+      <div class="q-card">
+        <div class="q-num">Question ${P.step} of ${c.questions.length}</div>
+        <div class="q-text">${c.questions[qIdx]}</div>
+        <textarea class="q-textarea" id="q-answer" placeholder="Type your team's answer here..." rows="6">${P.answers[qIdx] || ''}</textarea>
+      </div>`;
+    nextBtn.textContent = P.step === totalSteps - 1 ? '✓ Submit' : 'Next →';
+  }
+}
+
+function saveCurrentAnswer() {
+  if (P.step > 0) {
+    const ta = document.getElementById('q-answer');
+    if (ta) P.answers[P.step - 1] = ta.value;
+  }
+}
+
+function nextStep() {
+  const c = G.roundCases[P.teamIdx];
+  if (!c) return;
+  saveCurrentAnswer();
+  if (P.step === c.questions.length) {
+    submitAnswers(); return;
+  }
+  P.step++;
+  renderPlayerStep();
+}
+
+function prevStep() {
+  saveCurrentAnswer();
+  if (P.step > 0) { P.step--; renderPlayerStep(); }
+}
+
+function submitAnswers() {
+  const team = G.teams[P.teamIdx];
+  G.submissions[P.teamIdx] = true;
+  team.score += 25 + Math.floor(Object.values(P.answers).filter(a => a.trim().length > 30).length * 8);
+  updateSubmissions();
+  renderTeamCards();
+  renderLeaderboard();
+  P.submitted = true;
+  document.getElementById('nav-row').style.display = 'none';
+  document.getElementById('player-body').innerHTML = `
+    <div class="submitted-state">
+      <div class="check-icon">✅</div>
+      <h2>Submitted!</h2>
+      <p style="color:var(--muted);margin-top:0.5rem;">Waiting for the next round…</p>
+      <div style="margin-top:2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;">
+        <div class="section-title" style="margin-bottom:0.75rem;">Your answers</div>
+        ${Object.entries(P.answers).map(([i,a]) => `
+          <div style="margin-bottom:0.75rem;">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Q${parseInt(i)+1}</div>
+            <div style="font-size:13px;line-height:1.6;">${a || '<em style="color:var(--muted)">No answer</em>'}</div>
+          </div>`).join('<div class="divider"></div>')}
+      </div>
+    </div>`;
+}
+
+document.getElementById('join-code').addEventListener('input', function() {
+  this.value = this.value.toUpperCase();
+});
+</script>
+</body>
+</html>

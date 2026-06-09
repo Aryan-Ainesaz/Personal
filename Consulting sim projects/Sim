@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockLeague — Fantasy Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================
+   ROOT & RESET
+   ============================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --lfc-red:    #C8102E;
+  --lfc-gold:   #F6C324;
+  --lfc-cream:  #FFF5DC;
+  --dark:       #0B0B12;
+  --card-bg:    rgba(18, 18, 30, 0.82);
+  --card-bg2:   rgba(28, 28, 44, 0.9);
+  --border:     rgba(246, 195, 36, 0.15);
+  --border2:    rgba(246, 195, 36, 0.35);
+  --text:       #F4F4F8;
+  --muted:      #8888AA;
+  --green:      #22C55E;
+  --red:        #EF4444;
+  --blue:       #60A5FA;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ============================
+   BACKGROUND — LFC PITCH + WATERMARK
+   ============================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%,   rgba(200,16,46,0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 80% 100%,  rgba(200,16,46,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 20% 100%,  rgba(246,195,36,0.06) 0%, transparent 60%),
+    linear-gradient(170deg, #0B0B12 0%, #110C18 40%, #0B0B12 100%);
+  pointer-events: none;
+}
+
+/* Subtle pitch lines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 59px,
+      rgba(246,195,36,0.025) 60px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 99px,
+      rgba(246,195,36,0.015) 100px
+    );
+  pointer-events: none;
+}
+
+/* LFC Crest Watermark */
+.lfc-watermark {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  opacity: 0.04;
+  pointer-events: none;
+  width: min(480px, 70vw);
+  user-select: none;
+}
+
+/* ============================
+   LAYOUT
+   ============================ */
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 1.25rem 5rem;
+}
+
+/* ============================
+   HEADER
+   ============================ */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.6rem 0 1.2rem;
+  border-bottom: 1px solid var(--border2);
+  margin-bottom: 1.5rem;
+}
+
+.logo-wrap { display: flex; align-items: center; gap: 14px; }
+
+.lfc-crest-small {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 12px rgba(200,16,46,0.5));
+}
+
+.logo-text { line-height: 1; }
+.logo-main {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, #F6C324 0%, #fff 50%, #F6C324 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--lfc-red);
+  font-weight: 500;
+}
+
+.header-right { display: flex; align-items: center; gap: 10px; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 500;
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(0.8);} }
+
+.update-label { font-size: 12px; color: var(--muted); }
+.lfc-motto {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 2px;
+  font-size: 0.95rem;
+  color: var(--lfc-gold);
+  opacity: 0.7;
+}
+
+/* ============================
+   NAV
+   ============================ */
+.nav {
+  display: flex; gap: 4px;
+  background: rgba(10,10,18,0.7);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 5px;
+  margin-bottom: 1.5rem;
+  backdrop-filter: blur(12px);
+}
+.nav-btn {
+  flex: 1; padding: 11px 8px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-btn:hover:not(.active) { color: var(--text); background: rgba(246,195,36,0.06); }
+.nav-btn.active {
+  background: linear-gradient(135deg, var(--lfc-red), #8B0000);
+  color: #fff;
+  box-shadow: 0 2px 16px rgba(200,16,46,0.35);
+}
+
+/* ============================
+   CARDS
+   ============================ */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.4rem;
+  margin-bottom: 1rem;
+  backdrop-filter: blur(16px);
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--border2); }
+.card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  color: var(--lfc-gold);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ============================
+   STAT CARDS
+   ============================ */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.25rem; }
+.stat-card {
+  background: var(--card-bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--lfc-red), var(--lfc-gold));
+}
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+.stat-val { font-family: 'DM Mono', monospace; font-size: 1.6rem; font-weight: 500; line-height: 1; }
+.stat-val.pos  { color: var(--green); }
+.stat-val.neg  { color: var(--red); }
+.stat-val.gold { color: var(--lfc-gold); }
+
+/* ============================
+   PIE BUILDER
+   ============================ */
+.pie-grid { display: grid; grid-template-columns: 220px 1fr; gap: 1.5rem; align-items: start; }
+.pie-canvas-wrap { position: relative; width: 220px; height: 220px; }
+#pieChart { width: 220px; height: 220px; }
+
+.selected-list { list-style: none; }
+.selected-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  font-size: 13px;
+}
+.selected-item:last-child { border-bottom: none; }
+.color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.ticker-tag { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 13px; }
+.alloc-slider { flex: 1; height: 4px; accent-color: var(--lfc-gold); cursor: pointer; }
+.alloc-pct { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--lfc-gold); min-width: 38px; text-align: right; }
+.remove-btn { background: none; border: none; color: var(--red); cursor: pointer; font-size: 16px; padding: 0 4px; opacity: 0.7; transition: opacity 0.15s; }
+.remove-btn:hover { opacity: 1; }
+
+/* ============================
+   SEARCH
+   ============================ */
+.search-wrap { position: relative; margin-bottom: 0.75rem; }
+.search-input {
+  width: 100%;
+  background: rgba(10,10,20,0.8);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 14px 10px 38px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--lfc-gold); box-shadow: 0 0 0 3px rgba(246,195,36,0.1); }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+.search-results {
+  background: rgba(12,12,22,0.97);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+  backdrop-filter: blur(16px);
+}
+.search-results::-webkit-scrollbar { width: 4px; }
+.search-results::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.search-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.12s;
+}
+.search-item:last-child { border-bottom: none; }
+.search-item:hover { background: rgba(200,16,46,0.12); }
+.stock-ticker { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--lfc-gold); font-size: 13px; }
+.stock-name { color: var(--muted); font-size: 11px; margin-top: 1px; }
+.stock-price { font-family: 'DM Mono', monospace; font-size: 13px; }
+.stock-chg.pos { color: var(--green); }
+.stock-chg.neg { color: var(--red); }
+
+/* ============================
+   BUTTONS
+   ============================ */
+.btn {
+  padding: 11px 22px;
+  border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--lfc-red), #8B0000);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(200,16,46,0.35);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(200,16,46,0.45); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+.btn-secondary:hover { border-color: var(--lfc-gold); color: var(--lfc-gold); }
+.btn-gold {
+  background: linear-gradient(135deg, var(--lfc-gold), #D4A017);
+  color: #0B0B12;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(246,195,36,0.3);
+}
+.btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(246,195,36,0.4); }
+.btn-row { display: flex; gap: 10px; margin-top: 1.25rem; flex-wrap: wrap; }
+
+/* ============================
+   TABLES
+   ============================ */
+.league-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.league-table th {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.league-table td { padding: 11px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.league-table tr:last-child td { border-bottom: none; }
+.league-table tr.me td { background: rgba(200,16,46,0.07); }
+.league-table tr:hover td { background: rgba(246,195,36,0.04); }
+
+/* ============================
+   TAGS & BADGES
+   ============================ */
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; }
+.tag-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+.tag-red   { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+.tag-gold  { background: rgba(246,195,36,0.12); color: var(--lfc-gold); border: 1px solid rgba(246,195,36,0.25); }
+.tag-lfc   { background: rgba(200,16,46,0.15); color: #F87171; border: 1px solid rgba(200,16,46,0.25); }
+
+.sector-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 4px;
+  background: rgba(246,195,36,0.08);
+  color: rgba(246,195,36,0.8);
+  border: 1px solid rgba(246,195,36,0.15);
+}
+.add-btn {
+  background: var(--lfc-red);
+  border: none; color: white;
+  padding: 5px 11px; border-radius: 6px;
+  font-size: 12px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.add-btn:hover { background: #A00020; }
+
+/* ============================
+   ALLOCATION WARNING / OK
+   ============================ */
+.alloc-warning {
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 8px; padding: 8px 12px;
+  font-size: 12px; color: var(--red); margin-top: 8px;
+}
+.alloc-ok {
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  border-radius: 8px; padding: 8px 12px;
+  font-size: 12px; color: var(--green); margin-top: 8px;
+}
+
+/* ============================
+   LEAGUE / FORMS
+   ============================ */
+.sub-tabs { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.sub-tab {
+  padding: 7px 16px; border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.15s;
+}
+.sub-tab.active { background: var(--card-bg2); color: var(--text); border-color: var(--lfc-gold); }
+.sub-tab:hover:not(.active) { color: var(--text); border-color: var(--border2); }
+
+.form-group { margin-bottom: 1.1rem; }
+.form-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%;
+  background: rgba(10,10,20,0.8);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--lfc-gold); box-shadow: 0 0 0 3px rgba(246,195,36,0.08); }
+option { background: #111120; }
+
+.invite-code {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.8rem;
+  color: var(--lfc-gold);
+  text-align: center;
+  letter-spacing: 10px;
+  padding: 1.5rem;
+  background: rgba(246,195,36,0.05);
+  border-radius: 12px;
+  border: 2px dashed rgba(246,195,36,0.4);
+  margin: 1rem 0;
+  text-shadow: 0 0 30px rgba(246,195,36,0.4);
+}
+
+.rank-num { font-family: 'DM Mono', monospace; font-weight: 500; width: 28px; display: inline-block; color: var(--muted); }
+.rank-num.gold   { color: var(--lfc-gold); font-size: 18px; }
+.rank-num.silver { color: #C8C8D4; }
+.rank-num.bronze { color: #CD7F32; }
+
+.player-pie { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini-tag {
+  background: rgba(246,195,36,0.08);
+  border: 1px solid rgba(246,195,36,0.18);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: rgba(246,195,36,0.8);
+}
+
+/* ============================
+   VS BAR (S&P comparison)
+   ============================ */
+.vs-bar { display: flex; gap: 10px; align-items: center; margin: 8px 0; font-size: 13px; }
+.bar-fill { height: 12px; border-radius: 6px; min-width: 4px; transition: width 0.6s ease; }
+.bar-name { color: var(--muted); min-width: 120px; font-size: 12px; }
+.bar-label { font-family: 'DM Mono', monospace; min-width: 60px; font-size: 13px; }
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+
+/* ============================
+   SCROLLABLE
+   ============================ */
+.scrollable { max-height: 320px; overflow-y: auto; }
+.scrollable::-webkit-scrollbar { width: 4px; }
+.scrollable::-webkit-scrollbar-track { background: transparent; }
+.scrollable::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ============================
+   DIVIDER
+   ============================ */
+.divider { height: 1px; background: var(--border); margin: 1rem 0; }
+
+/* ============================
+   LOCKED PORTFOLIO BANNER
+   ============================ */
+.locked-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(200,16,46,0.1);
+  border: 1px solid rgba(200,16,46,0.3);
+  border-radius: 10px; padding: 10px 16px;
+  margin-bottom: 1rem; font-size: 13px;
+}
+.locked-banner .lock-icon { font-size: 1.2rem; }
+
+/* ============================
+   EMPTY STATE
+   ============================ */
+.empty-state {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+.empty-state h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+.empty-state p { color: var(--muted); font-size: 14px; margin-bottom: 1.5rem; line-height: 1.6; }
+
+/* ============================
+   LEAGUE CODE INPUT
+   ============================ */
+.league-code-input { display: flex; gap: 8px; }
+.league-code-input input { flex: 1; }
+
+/* ============================
+   RESPONSIVE
+   ============================ */
+@media (max-width: 680px) {
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+  .pie-grid { grid-template-columns: 1fr; }
+  .pie-canvas-wrap { margin: 0 auto; }
+  .nav-btn { font-size: 12px; padding: 10px 4px; }
+}
+
+/* ============================
+   LFC FOOTER
+   ============================ */
+.lfc-footer {
+  text-align: center;
+  padding: 2rem 0 1rem;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+}
+.lfc-footer strong { color: var(--lfc-gold); }
+</style>
+</head>
+<body>
+
+<!-- LFC Crest Watermark SVG -->
+<div class="lfc-watermark" aria-hidden="true">
+  <svg viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg" fill="none">
+    <!-- Shield outline -->
+    <path d="M150 10 L290 60 L290 180 Q290 280 150 330 Q10 280 10 180 L10 60 Z"
+          stroke="#C8102E" stroke-width="6" fill="rgba(200,16,46,0.08)"/>
+    <!-- Inner shield -->
+    <path d="M150 30 L270 72 L270 180 Q270 265 150 308 Q30 265 30 180 L30 72 Z"
+          stroke="#F6C324" stroke-width="3" fill="rgba(246,195,36,0.04)"/>
+    <!-- Flame / Torch simplified (Liver Bird area) -->
+    <ellipse cx="150" cy="165" rx="55" ry="65" stroke="#C8102E" stroke-width="4" fill="rgba(200,16,46,0.06)"/>
+    <!-- LFC Text -->
+    <text x="150" y="155" font-family="'Bebas Neue', serif" font-size="42" fill="#C8102E" text-anchor="middle" opacity="0.6">LFC</text>
+    <!-- You'll Never Walk Alone arch -->
+    <path id="ynwaArc" d="M 55 165 A 95 95 0 0 1 245 165" fill="none"/>
+    <text font-family="'Bebas Neue', serif" font-size="16" fill="#F6C324" letter-spacing="3" opacity="0.5">
+      <textPath href="#ynwaArc" startOffset="50%" text-anchor="middle">YOU'LL NEVER WALK ALONE</textPath>
+    </text>
+    <!-- Bottom banner -->
+    <rect x="60" y="240" width="180" height="30" rx="4" fill="rgba(200,16,46,0.15)" stroke="rgba(246,195,36,0.3)" stroke-width="1.5"/>
+    <text x="150" y="261" font-family="'Bebas Neue', serif" font-size="14" fill="#F6C324" text-anchor="middle" letter-spacing="4" opacity="0.7">STOCK LEAGUE</text>
+    <!-- Stars -->
+    <text x="90" y="230" font-size="14" fill="#F6C324" opacity="0.4">★</text>
+    <text x="202" y="230" font-size="14" fill="#F6C324" opacity="0.4">★</text>
+  </svg>
+</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo-wrap">
+      <!-- Mini LFC crest -->
+      <svg class="lfc-crest-small" viewBox="0 0 80 90" xmlns="http://www.w3.org/2000/svg" aria-label="LFC crest">
+        <path d="M40 4 L76 18 L76 52 Q76 76 40 86 Q4 76 4 52 L4 18 Z" fill="#C8102E" stroke="#F6C324" stroke-width="2"/>
+        <path d="M40 12 L68 23 L68 52 Q68 70 40 79 Q12 70 12 52 L12 23 Z" fill="#8B0000" stroke="#F6C324" stroke-width="1"/>
+        <text x="40" y="52" font-family="'Bebas Neue',serif" font-size="22" fill="#F6C324" text-anchor="middle" dominant-baseline="middle">LFC</text>
+        <path d="M20 65 Q40 72 60 65" stroke="#F6C324" stroke-width="1.5" fill="none"/>
+      </svg>
+      <div class="logo-text">
+        <div class="logo-main">StockLeague</div>
+        <div class="logo-sub">Fantasy Trading · You'll Never Walk Alone</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="live-badge"><span class="live-dot"></span>Live Prices</span>
+      <span class="update-label" id="lastUpdate">Syncing...</span>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav class="nav" role="navigation" aria-label="Main navigation">
+    <button class="nav-btn active" onclick="showPage('portfolio')">🥧 My Portfolio</button>
+    <button class="nav-btn" onclick="showPage('singleplayer')">📈 vs S&amp;P 500</button>
+    <button class="nav-btn" onclick="showPage('leagues')">🏆 Leagues</button>
+    <button class="nav-btn" onclick="showPage('explore')">🔍 Explore Stocks</button>
+  </nav>
+
+  <!-- PAGE CONTENT -->
+  <main>
+    <div id="page-portfolio"></div>
+    <div id="page-singleplayer" style="display:none"></div>
+    <div id="page-leagues"      style="display:none"></div>
+    <div id="page-explore"      style="display:none"></div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="lfc-footer">
+    <strong>StockLeague</strong> · Built for the Red side of finance · Prices via Yahoo Finance ·
+    <span style="color:var(--lfc-red);">♥</span> YNWA
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   STOCK DATA — 500+ tickers
+   ============================================================ */
+const STOCKS = [
+  {t:'AAPL',n:'Apple Inc.',s:'Technology'},{t:'MSFT',n:'Microsoft Corp.',s:'Technology'},
+  {t:'GOOGL',n:'Alphabet Inc.',s:'Technology'},{t:'AMZN',n:'Amazon.com Inc.',s:'Consumer Disc.'},
+  {t:'NVDA',n:'NVIDIA Corp.',s:'Technology'},{t:'META',n:'Meta Platforms',s:'Technology'},
+  {t:'TSLA',n:'Tesla Inc.',s:'Automotive'},{t:'BRK.B',n:'Berkshire Hathaway',s:'Financials'},
+  {t:'LLY',n:'Eli Lilly & Co.',s:'Healthcare'},{t:'JPM',n:'JPMorgan Chase',s:'Financials'},
+  {t:'V',n:'Visa Inc.',s:'Financials'},{t:'UNH',n:'UnitedHealth Group',s:'Healthcare'},
+  {t:'XOM',n:'Exxon Mobil',s:'Energy'},{t:'MA',n:'Mastercard Inc.',s:'Financials'},
+  {t:'AVGO',n:'Broadcom Inc.',s:'Technology'},{t:'JNJ',n:"Johnson & Johnson",s:'Healthcare'},
+  {t:'HD',n:'Home Depot',s:'Consumer Disc.'},{t:'PG',n:'Procter & Gamble',s:'Consumer Staples'},
+  {t:'COST',n:'Costco Wholesale',s:'Consumer Staples'},{t:'ABBV',n:'AbbVie Inc.',s:'Healthcare'},
+  {t:'MRK',n:'Merck & Co.',s:'Healthcare'},{t:'CRM',n:'Salesforce Inc.',s:'Technology'},
+  {t:'CVX',n:'Chevron Corp.',s:'Energy'},{t:'AMD',n:'Adv. Micro Devices',s:'Technology'},
+  {t:'NFLX',n:'Netflix Inc.',s:'Communication'},{t:'KO',n:'Coca-Cola Co.',s:'Consumer Staples'},
+  {t:'PEP',n:'PepsiCo Inc.',s:'Consumer Staples'},{t:'ADBE',n:'Adobe Inc.',s:'Technology'},
+  {t:'TMO',n:'Thermo Fisher',s:'Healthcare'},{t:'WMT',n:'Walmart Inc.',s:'Consumer Staples'},
+  {t:'MCD',n:"McDonald's Corp.",s:'Consumer Disc.'},{t:'ACN',n:'Accenture',s:'Technology'},
+  {t:'CSCO',n:'Cisco Systems',s:'Technology'},{t:'BAC',n:'Bank of America',s:'Financials'},
+  {t:'DIS',n:'Walt Disney Co.',s:'Communication'},{t:'TXN',n:'Texas Instruments',s:'Technology'},
+  {t:'INTC',n:'Intel Corp.',s:'Technology'},{t:'QCOM',n:'Qualcomm Inc.',s:'Technology'},
+  {t:'GE',n:'GE Aerospace',s:'Industrials'},{t:'IBM',n:'IBM Corp.',s:'Technology'},
+  {t:'CAT',n:'Caterpillar Inc.',s:'Industrials'},{t:'GS',n:'Goldman Sachs',s:'Financials'},
+  {t:'MS',n:'Morgan Stanley',s:'Financials'},{t:'BLK',n:'BlackRock Inc.',s:'Financials'},
+  {t:'SPGI',n:'S&P Global Inc.',s:'Financials'},{t:'AMT',n:'American Tower',s:'Real Estate'},
+  {t:'SBUX',n:'Starbucks Corp.',s:'Consumer Disc.'},{t:'LOW',n:"Lowe's Companies",s:'Consumer Disc.'},
+  {t:'RTX',n:'RTX Corp.',s:'Industrials'},{t:'DE',n:'Deere & Company',s:'Industrials'},
+  {t:'NOW',n:'ServiceNow Inc.',s:'Technology'},{t:'INTU',n:'Intuit Inc.',s:'Technology'},
+  {t:'ISRG',n:'Intuitive Surgical',s:'Healthcare'},{t:'MO',n:'Altria Group',s:'Consumer Staples'},
+  {t:'AXP',n:'American Express',s:'Financials'},{t:'BKNG',n:'Booking Holdings',s:'Consumer Disc.'},
+  {t:'CI',n:'Cigna Group',s:'Healthcare'},{t:'USB',n:'U.S. Bancorp',s:'Financials'},
+  {t:'TGT',n:'Target Corp.',s:'Consumer Disc.'},{t:'CME',n:'CME Group',s:'Financials'},
+  {t:'ZTS',n:'Zoetis Inc.',s:'Healthcare'},{t:'SLB',n:'SLB',s:'Energy'},
+  {t:'COP',n:'ConocoPhillips',s:'Energy'},{t:'EOG',n:'EOG Resources',s:'Energy'},
+  {t:'PSA',n:'Public Storage',s:'Real Estate'},{t:'SO',n:'Southern Company',s:'Utilities'},
+  {t:'DUK',n:'Duke Energy',s:'Utilities'},{t:'NEE',n:'NextEra Energy',s:'Utilities'},
+  {t:'WFC',n:'Wells Fargo',s:'Financials'},{t:'C',n:'Citigroup Inc.',s:'Financials'},
+  {t:'MCO',n:"Moody's Corp.",s:'Financials'},{t:'ICE',n:'Intercontinental Exch.',s:'Financials'},
+  {t:'AON',n:'Aon plc',s:'Financials'},{t:'MMC',n:'Marsh & McLennan',s:'Financials'},
+  {t:'ITW',n:'Illinois Tool Works',s:'Industrials'},{t:'ETN',n:'Eaton Corp.',s:'Industrials'},
+  {t:'EMR',n:'Emerson Electric',s:'Industrials'},{t:'HON',n:'Honeywell Intl.',s:'Industrials'},
+  {t:'UPS',n:'United Parcel Service',s:'Industrials'},{t:'FDX',n:'FedEx Corp.',s:'Industrials'},
+  {t:'BA',n:'Boeing Co.',s:'Industrials'},{t:'LMT',n:'Lockheed Martin',s:'Industrials'},
+  {t:'NOC',n:'Northrop Grumman',s:'Industrials'},{t:'GD',n:'General Dynamics',s:'Industrials'},
+  {t:'MMM',n:'3M Company',s:'Industrials'},{t:'APD',n:'Air Products',s:'Materials'},
+  {t:'LIN',n:'Linde plc',s:'Materials'},{t:'SHW',n:'Sherwin-Williams',s:'Materials'},
+  {t:'FCX',n:'Freeport-McMoRan',s:'Materials'},{t:'NEM',n:'Newmont Corp.',s:'Materials'},
+  {t:'AMGN',n:'Amgen Inc.',s:'Healthcare'},{t:'GILD',n:'Gilead Sciences',s:'Healthcare'},
+  {t:'REGN',n:'Regeneron Pharma.',s:'Healthcare'},{t:'VRTX',n:'Vertex Pharma.',s:'Healthcare'},
+  {t:'BIIB',n:'Biogen Inc.',s:'Healthcare'},{t:'BSX',n:'Boston Scientific',s:'Healthcare'},
+  {t:'ABT',n:'Abbott Labs.',s:'Healthcare'},{t:'SYK',n:'Stryker Corp.',s:'Healthcare'},
+  {t:'MDT',n:'Medtronic plc',s:'Healthcare'},{t:'DHR',n:'Danaher Corp.',s:'Healthcare'},
+  {t:'ELV',n:'Elevance Health',s:'Healthcare'},{t:'HUM',n:'Humana Inc.',s:'Healthcare'},
+  {t:'CVS',n:'CVS Health',s:'Healthcare'},{t:'PFE',n:'Pfizer Inc.',s:'Healthcare'},
+  {t:'MRNA',n:'Moderna Inc.',s:'Healthcare'},{t:'NVO',n:'Novo Nordisk',s:'Healthcare'},
+  {t:'UBER',n:'Uber Technologies',s:'Technology'},{t:'LYFT',n:'Lyft Inc.',s:'Technology'},
+  {t:'ABNB',n:'Airbnb Inc.',s:'Consumer Disc.'},{t:'DASH',n:'DoorDash Inc.',s:'Consumer Disc.'},
+  {t:'SNAP',n:'Snap Inc.',s:'Communication'},{t:'PINS',n:'Pinterest Inc.',s:'Communication'},
+  {t:'RDDT',n:'Reddit Inc.',s:'Communication'},{t:'SPOT',n:'Spotify Technology',s:'Communication'},
+  {t:'ZM',n:'Zoom Video Comm.',s:'Technology'},{t:'DOCU',n:'DocuSign Inc.',s:'Technology'},
+  {t:'OKTA',n:'Okta Inc.',s:'Technology'},{t:'CRWD',n:'CrowdStrike Holdings',s:'Technology'},
+  {t:'DDOG',n:'Datadog Inc.',s:'Technology'},{t:'NET',n:'Cloudflare Inc.',s:'Technology'},
+  {t:'SNOW',n:'Snowflake Inc.',s:'Technology'},{t:'PLTR',n:'Palantir Technologies',s:'Technology'},
+  {t:'ARM',n:'Arm Holdings',s:'Technology'},{t:'SMCI',n:'Super Micro Computer',s:'Technology'},
+  {t:'ANET',n:'Arista Networks',s:'Technology'},{t:'FTNT',n:'Fortinet Inc.',s:'Technology'},
+  {t:'PANW',n:'Palo Alto Networks',s:'Technology'},{t:'S',n:'SentinelOne',s:'Technology'},
+  {t:'ZS',n:'Zscaler Inc.',s:'Technology'},{t:'RIVN',n:'Rivian Automotive',s:'Automotive'},
+  {t:'LCID',n:'Lucid Group',s:'Automotive'},{t:'NIO',n:'NIO Inc.',s:'Automotive'},
+  {t:'GM',n:'General Motors',s:'Automotive'},{t:'F',n:'Ford Motor Co.',s:'Automotive'},
+  {t:'TM',n:'Toyota Motor',s:'Automotive'},{t:'RACE',n:'Ferrari NV',s:'Automotive'},
+  {t:'DAL',n:'Delta Air Lines',s:'Airlines'},{t:'UAL',n:'United Airlines',s:'Airlines'},
+  {t:'AAL',n:'American Airlines',s:'Airlines'},{t:'LUV',n:'Southwest Airlines',s:'Airlines'},
+  {t:'CCL',n:'Carnival Corp.',s:'Consumer Disc.'},{t:'RCL',n:'Royal Caribbean',s:'Consumer Disc.'},
+  {t:'MAR',n:'Marriott Intl.',s:'Consumer Disc.'},{t:'HLT',n:'Hilton Worldwide',s:'Consumer Disc.'},
+  {t:'WYNN',n:'Wynn Resorts',s:'Consumer Disc.'},{t:'MGM',n:'MGM Resorts',s:'Consumer Disc.'},
+  {t:'DKNG',n:'DraftKings Inc.',s:'Consumer Disc.'},{t:'NKE',n:'Nike Inc.',s:'Consumer Disc.'},
+  {t:'LULU',n:'Lululemon Athletica',s:'Consumer Disc.'},{t:'ORCL',n:'Oracle Corp.',s:'Technology'},
+  {t:'WDAY',n:'Workday Inc.',s:'Technology'},{t:'HUBS',n:'HubSpot Inc.',s:'Technology'},
+  {t:'MDB',n:'MongoDB Inc.',s:'Technology'},{t:'MELI',n:'MercadoLibre',s:'E-Commerce'},
+  {t:'SE',n:'Sea Limited',s:'E-Commerce'},{t:'BABA',n:'Alibaba Group',s:'E-Commerce'},
+  {t:'SHOP',n:'Shopify Inc.',s:'E-Commerce'},{t:'ETSY',n:'Etsy Inc.',s:'E-Commerce'},
+  {t:'EBAY',n:'eBay Inc.',s:'E-Commerce'},{t:'PYPL',n:'PayPal Holdings',s:'Fintech'},
+  {t:'SQ',n:'Block Inc.',s:'Fintech'},{t:'SOFI',n:'SoFi Technologies',s:'Fintech'},
+  {t:'AFRM',n:'Affirm Holdings',s:'Fintech'},{t:'HOOD',n:'Robinhood Markets',s:'Fintech'},
+  {t:'COIN',n:'Coinbase Global',s:'Crypto'},{t:'MSTR',n:'MicroStrategy',s:'Crypto'},
+  {t:'RIOT',n:'Riot Platforms',s:'Crypto'},{t:'MARA',n:'Marathon Digital',s:'Crypto'},
+  {t:'CLSK',n:'CleanSpark Inc.',s:'Crypto'},{t:'ENPH',n:'Enphase Energy',s:'Clean Energy'},
+  {t:'FSLR',n:'First Solar',s:'Clean Energy'},{t:'PLUG',n:'Plug Power',s:'Clean Energy'},
+  {t:'BLNK',n:'Blink Charging',s:'Clean Energy'},{t:'CHPT',n:'ChargePoint Holdings',s:'Clean Energy'},
+  {t:'AMC',n:'AMC Entertainment',s:'Entertainment'},{t:'GME',n:'GameStop Corp.',s:'Entertainment'},
+  {t:'RBLX',n:'Roblox Corp.',s:'Entertainment'},{t:'TTWO',n:'Take-Two Interactive',s:'Entertainment'},
+  {t:'EA',n:'Electronic Arts',s:'Entertainment'},{t:'WBD',n:'Warner Bros. Discovery',s:'Entertainment'},
+  {t:'PARA',n:'Paramount Global',s:'Entertainment'},{t:'LYV',n:'Live Nation',s:'Entertainment'},
+  {t:'T',n:'AT&T Inc.',s:'Telecom'},{t:'VZ',n:'Verizon Comm.',s:'Telecom'},
+  {t:'TMUS',n:'T-Mobile US',s:'Telecom'},{t:'CMCSA',n:'Comcast Corp.',s:'Telecom'},
+  {t:'KHC',n:'Kraft Heinz Co.',s:'Food & Bev.'},{t:'GIS',n:'General Mills',s:'Food & Bev.'},
+  {t:'TSN',n:'Tyson Foods',s:'Food & Bev.'},{t:'KO',n:'Coca-Cola',s:'Food & Bev.'},
+  {t:'MNST',n:'Monster Beverage',s:'Food & Bev.'},{t:'STZ',n:'Constellation Brands',s:'Food & Bev.'},
+  {t:'CELH',n:'Celsius Holdings',s:'Food & Bev.'},{t:'CMG',n:'Chipotle Mexican Grill',s:'Restaurants'},
+  {t:'DRI',n:'Darden Restaurants',s:'Restaurants'},{t:'YUM',n:'Yum! Brands',s:'Restaurants'},
+  {t:'QSR',n:'Restaurant Brands',s:'Restaurants'},{t:'DPZ',n:"Domino's Pizza",s:'Restaurants'},
+  {t:'WING',n:'Wingstop Inc.',s:'Restaurants'},{t:'TXRH',n:'Texas Roadhouse',s:'Restaurants'},
+  {t:'PBR',n:'Petrobras',s:'Energy'},{t:'BP',n:'BP plc',s:'Energy'},
+  {t:'SHEL',n:'Shell plc',s:'Energy'},{t:'ENB',n:'Enbridge Inc.',s:'Energy'},
+  {t:'OXY',n:'Occidental Petroleum',s:'Energy'},{t:'DVN',n:'Devon Energy',s:'Energy'},
+  {t:'HAL',n:'Halliburton Co.',s:'Energy'},{t:'BKR',n:'Baker Hughes',s:'Energy'},
+  {t:'MSCI',n:'MSCI Inc.',s:'Financials'},{t:'NDAQ',n:'Nasdaq Inc.',s:'Financials'},
+  {t:'CBOE',n:'Cboe Global Markets',s:'Financials'},{t:'FDS',n:'FactSet Research',s:'Financials'},
+  {t:'CSX',n:'CSX Corp.',s:'Industrials'},{t:'NSC',n:'Norfolk Southern',s:'Industrials'},
+  {t:'UNP',n:'Union Pacific',s:'Industrials'},{t:'ROK',n:'Rockwell Automation',s:'Industrials'},
+  {t:'ADP',n:'Automatic Data Proc.',s:'Technology'},{t:'PAYX',n:'Paychex Inc.',s:'Technology'},
+  {t:'FIS',n:'Fidelity Natl. Info.',s:'Fintech'},{t:'FISV',n:'Fiserv Inc.',s:'Fintech'},
+  {t:'Z',n:'Zillow Group',s:'Real Estate'},{t:'O',n:'Realty Income Corp.',s:'Real Estate'},
+  {t:'VICI',n:'VICI Properties',s:'Real Estate'},{t:'DLR',n:'Digital Realty Trust',s:'Real Estate'},
+  {t:'SPG',n:'Simon Property Group',s:'Real Estate'},{t:'DHI',n:'D.R. Horton',s:'Real Estate'},
+  {t:'LEN',n:'Lennar Corp.',s:'Real Estate'},{t:'TOL',n:'Toll Brothers',s:'Real Estate'},
+  {t:'HCA',n:'HCA Healthcare',s:'Healthcare'},{t:'MCK',n:'McKesson Corp.',s:'Healthcare'},
+  {t:'CAH',n:'Cardinal Health',s:'Healthcare'},{t:'TEVA',n:'Teva Pharmaceutical',s:'Healthcare'},
+  {t:'CRSP',n:'CRISPR Therapeutics',s:'Healthcare'},{t:'BEAM',n:'Beam Therapeutics',s:'Healthcare'},
+  {t:'NTLA',n:'Intellia Therapeutics',s:'Healthcare'},{t:'AAON',n:'AAON Inc.',s:'Industrials'},
+  {t:'TJX',n:'TJX Companies',s:'Consumer Disc.'},{t:'ROST',n:'Ross Stores',s:'Consumer Disc.'},
+  {t:'BURL',n:'Burlington Stores',s:'Consumer Disc.'},{t:'ANF',n:'Abercrombie & Fitch',s:'Consumer Disc.'},
+  {t:'KR',n:'Kroger Co.',s:'Retail'},{t:'SFM',n:'Sprouts Farmers Market',s:'Retail'},
+  {t:'EPAM',n:'EPAM Systems',s:'Technology'},{t:'INFY',n:'Infosys Ltd.',s:'Technology'},
+  {t:'CTSH',n:'Cognizant Technology',s:'Technology'},{t:'IT',n:'Gartner Inc.',s:'Technology'},
+  {t:'PAYC',n:'Paycom Software',s:'Technology'},{t:'MNDY',n:'monday.com',s:'Technology'},
+  {t:'BILL',n:'BILL Holdings',s:'Technology'},{t:'DT',n:'Dynatrace Inc.',s:'Technology'},
+  {t:'GTLB',n:'GitLab Inc.',s:'Technology'},{t:'CFLT',n:'Confluent Inc.',s:'Technology'},
+].filter((v,i,a)=>a.findIndex(x=>x.t===v.t)===i);
+
+const PIE_COLORS = ['#C8102E','#F6C324','#22C55E','#60A5FA','#EC4899','#F97316','#8B5CF6','#14B8A6','#84CC16','#F59E0B','#06B6D4','#A78BFA'];
+
+const SEED_PRICES = {
+  'AAPL':195.2,'MSFT':415.8,'GOOGL':175.3,'AMZN':185.6,'NVDA':875.4,'META':485.2,
+  'TSLA':245.6,'BRK.B':390.1,'LLY':785.3,'JPM':198.4,'V':280.5,'UNH':510.2,
+  'XOM':115.6,'MA':470.8,'AVGO':1425.3,'JNJ':152.4,'HD':380.2,'PG':168.5,
+  'COST':790.4,'ABBV':175.3,'MRK':128.6,'CRM':285.4,'CVX':158.2,'AMD':175.4,
+  'NFLX':640.5,'KO':62.5,'PEP':165.4,'ADBE':445.8,'TMO':565.2,'WMT':68.4,
+  'MCD':285.4,'ACN':325.6,'CSCO':52.3,'BAC':38.4,'DIS':105.2,'TXN':175.6,
+  'INTC':32.8,'QCOM':175.3,'GE':165.4,'IBM':195.2,'CAT':345.6,'GS':485.2,
+  'MS':98.4,'BLK':870.5,'SPGI':450.2,'AMT':195.6,'SBUX':85.4,'LOW':235.6,
+  'RTX':115.2,'DE':385.4,'NOW':740.5,'INTU':630.8,'ISRG':395.2,'MO':45.8,
+  'AXP':235.6,'BKNG':3840.5,'CI':325.4,'USB':45.2,'TGT':145.8,'CME':215.4,
+  'ZTS':185.3,'SLB':48.6,'COP':118.4,'EOG':125.6,'COIN':215.4,'MSTR':1420.5,
+  'RIOT':12.4,'MARA':18.6,'SHOP':72.5,'PYPL':68.4,'SQ':75.2,'HOOD':22.8,
+  'UBER':72.5,'LYFT':14.8,'ABNB':145.3,'DASH':145.8,'SNAP':14.2,'PINS':35.4,
+  'ZM':68.4,'OKTA':95.8,'CRWD':285.4,'DDOG':125.6,'NET':88.5,'SNOW':158.4,
+  'PLTR':24.8,'RIVN':12.4,'LCID':4.2,'NIO':6.8,'GM':46.8,'F':12.4,
+  'DAL':48.6,'UAL':65.4,'AAL':14.8,'AMC':5.4,'GME':20.8,'RBLX':42.5,
+  'TTWO':165.8,'EA':135.4,'T':19.8,'VZ':42.5,'TMUS':195.4,'ARM':125.6,
+  'SMCI':885.4,'ANET':285.6,'PANW':295.4,'FTNT':68.4,'ENPH':115.4,'FSLR':175.6,
+  'PLUG':4.8,'NKE':92.4,'LULU':325.6,'CMG':52.4,'DPZ':445.8,'PFE':28.5,
+  'MRNA':115.4,'AMGN':285.6,'GILD':85.4,'REGN':910.5,'VRTX':445.8,'NVO':125.4,
+  'RACE':435.8,'ORCL':125.6,'MELI':1845.6,'BABA':85.4,'CELH':48.5,'GIS':64.5,
+  'DKNG':18.5,'WYNN':95.4,'MGM':38.5,'HAL':38.4,'OXY':58.6,'DVN':42.5
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const SAVE_KEY = 'stockleague_lfc_v1';
+
+let state = {
+  prices: {},
+  changes: {},
+  portfolio: [],
+  portfolioLocked: false,
+  portfolioStartValues: {},
+  portfolioStartDate: null,
+  leagues: JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'),
+  currentPage: 'portfolio',
+  sp500Return: (Math.random() * 12 - 2),
+  lastUpdate: null,
+};
+
+function saveLeagues() { localStorage.setItem(SAVE_KEY, JSON.stringify(state.leagues)); }
+
+function getPrice(t) {
+  if (state.prices[t]) return state.prices[t];
+  if (SEED_PRICES[t])  return SEED_PRICES[t];
+  const seed = [...t].reduce((a,c)=>a+c.charCodeAt(0),0);
+  return 20 + (seed % 200) + Math.random() * 5;
+}
+
+function getChange(t) {
+  if (state.changes[t] !== undefined) return state.changes[t];
+  const seed = ([...t].reduce((a,c)=>a+c.charCodeAt(0),0) % 100) - 50;
+  return parseFloat((seed / 12 + (Math.random()-0.5)*1.5).toFixed(2));
+}
+
+const fmt  = v => (v>=0?'+':'')+v.toFixed(2)+'%';
+const fmtP = v => '$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ============================================================
+   YAHOO FINANCE LIVE PRICE FETCH
+   ============================================================ */
+async function fetchPrice(ticker) {
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`,
+      { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const m = d?.chart?.result?.[0]?.meta;
+    if (m?.regularMarketPrice) return {
+      price:  m.regularMarketPrice,
+      change: ((m.regularMarketPrice - m.previousClose) / m.previousClose * 100)
+    };
+  } catch(_) {}
+  return null;
+}
+
+async function refreshPrices(tickers) {
+  let ok = 0;
+  await Promise.all(tickers.slice(0,20).map(async t => {
+    const d = await fetchPrice(t);
+    if (d) { state.prices[t] = d.price; state.changes[t] = +d.change.toFixed(2); ok++; }
+  }));
+  const label = document.getElementById('lastUpdate');
+  if (label) label.textContent = ok > 0
+    ? `${ok} live price${ok>1?'s':''} · ${new Date().toLocaleTimeString()}`
+    : 'Simulated (CORS — open file in browser)';
+  if (state.currentPage === 'portfolio')    renderPortfolio();
+  if (state.currentPage === 'singleplayer') renderSingleplayer();
+}
+
+/* ============================================================
+   PAGE ROUTING
+   ============================================================ */
+function showPage(page) {
+  state.currentPage = page;
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['portfolio','singleplayer','leagues','explore'][i] === page);
+  });
+  ['portfolio','singleplayer','leagues','explore'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===page ? '' : 'none';
+  });
+  const fns = {portfolio:renderPortfolio,singleplayer:renderSingleplayer,leagues:renderLeagues,explore:renderExplore};
+  fns[page]();
+}
+
+/* ============================================================
+   PORTFOLIO PAGE
+   ============================================================ */
+function renderPortfolio() {
+  const el = document.getElementById('page-portfolio');
+  const locked = state.portfolioLocked;
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">🥧 Build Your Portfolio Pie</div>
+      ${locked ? `<div class="locked-banner">
+        <span class="lock-icon">🔒</span>
+        <span>Portfolio locked on <strong>${state.portfolioStartDate}</strong> — tracking live returns</span>
+        <span class="tag tag-lfc" style="margin-left:auto;">Active Season</span>
+      </div>` : `<div style="color:var(--muted);font-size:13px;margin-bottom:1rem;">
+        Select at least 4 stocks and set allocations that add to 100%
+      </div>`}
+      <div class="pie-grid">
+        <div>
+          <div class="pie-canvas-wrap"><canvas id="pieChart" width="220" height="220"></canvas></div>
+          <div id="allocStatus" style="margin-top:8px;"></div>
+        </div>
+        <div>
+          <ul class="selected-list" id="selectedList"></ul>
+          ${!locked ? `
+          <div class="search-wrap" style="margin-top:1rem;">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" id="pikerSearch" placeholder="Search to add a stock…" autocomplete="off"
+              oninput="handlePickerSearch(this.value)">
+          </div>
+          <div id="pikerResults"></div>` : ''}
+        </div>
+      </div>
+      <div class="btn-row">
+        ${!locked
+          ? `<button class="btn btn-primary" onclick="lockPortfolio()"
+               ${state.portfolio.length<4?'disabled':''}>
+               ${state.portfolio.length<4
+                 ? `Need ${4-state.portfolio.length} more stock${4-state.portfolio.length===1?'':'s'}`
+                 : '🔒 Lock Portfolio & Start Tracking'}
+             </button>
+             ${state.portfolio.length>0?`<button class="btn btn-secondary" onclick="clearPortfolio()">Clear All</button>`:''}`
+          : `<button class="btn btn-secondary" onclick="unlockPortfolio()">↺ Rebuild Portfolio</button>
+             <button class="btn btn-gold" onclick="showPage('leagues')">Join a League →</button>`
+        }
+      </div>
+    </div>
+    ${locked ? `<div class="stats-row" id="portfolioStats"></div><div class="card" id="holdingsCard"></div>` : ''}
+  `;
+
+  renderSelectedStocks();
+  drawPieChart();
+  updateAllocStatus();
+  if (locked) renderPortfolioStats();
+  if (state.portfolio.length > 0) refreshPrices(state.portfolio.map(x=>x.ticker));
+}
+
+function updateAllocStatus() {
+  const el = document.getElementById('allocStatus');
+  if (!el || state.portfolio.length === 0) return;
+  const total = state.portfolio.reduce((s,x)=>s+x.alloc,0);
+  if (Math.abs(total-100) < 1)
+    el.innerHTML = `<div class="alloc-ok">✓ Allocation is 100% — ready to lock</div>`;
+  else
+    el.innerHTML = `<div class="alloc-warning">⚠ Total: ${total}% — adjust sliders to reach 100%</div>`;
+}
+
+function renderSelectedStocks() {
+  const el = document.getElementById('selectedList');
+  if (!el) return;
+  if (!state.portfolio.length) {
+    el.innerHTML = `<li style="color:var(--muted);font-size:13px;padding:12px 0;text-align:center;">
+      Search stocks on the left to build your pie
+    </li>`;
+    return;
+  }
+  el.innerHTML = state.portfolio.map((s,i) => {
+    const chg = getChange(s.ticker);
+    return `<li class="selected-item">
+      <span class="color-dot" style="background:${PIE_COLORS[i%12]}"></span>
+      <span class="ticker-tag" style="color:var(--lfc-gold);min-width:52px;">${s.ticker}</span>
+      ${state.portfolioLocked
+        ? `<span style="font-size:12px;color:var(--muted);flex:1;">${fmtP(getPrice(s.ticker))}</span>
+           <span class="${chg>=0?'pos':'neg'}" style="font-size:13px;">${fmt(chg)}</span>`
+        : `<input type="range" class="alloc-slider" min="5" max="80" step="1" value="${s.alloc}"
+             oninput="updateAlloc(${i},this.value)">
+           <span class="alloc-pct">${s.alloc}%</span>
+           <button class="remove-btn" onclick="removeStock(${i})" title="Remove">✕</button>`}
+    </li>`;
+  }).join('');
+}
+
+function renderPortfolioStats() {
+  const statsEl = document.getElementById('portfolioStats');
+  const holdEl  = document.getElementById('holdingsCard');
+  if (!statsEl || !holdEl) return;
+  const totalRet = calcPortfolioReturn();
+  const best = getBest(); const worst = getWorst();
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Portfolio Return</div><div class="stat-val ${totalRet>=0?'pos':'neg'}">${fmt(totalRet)}</div></div>
+    <div class="stat-card"><div class="stat-label">Best Pick</div><div class="stat-val gold">${best.t}</div><div style="font-size:12px;color:var(--green);margin-top:4px;">${fmt(best.r)}</div></div>
+    <div class="stat-card"><div class="stat-label">Worst Pick</div><div class="stat-val neg">${worst.t}</div><div style="font-size:12px;color:var(--red);margin-top:4px;">${fmt(worst.r)}</div></div>
+    <div class="stat-card"><div class="stat-label">vs S&P 500</div><div class="stat-val ${totalRet-state.sp500Return>=0?'pos':'neg'}">${fmt(totalRet-state.sp500Return)}</div></div>
+  `;
+  holdEl.innerHTML = `<div class="card-title">Holdings Detail</div>
+    <table class="league-table">
+      <thead><tr><th>Stock</th><th>Sector</th><th>Weight</th><th>Price</th><th>Today</th><th>Return</th></tr></thead>
+      <tbody>${state.portfolio.map((s,i)=>{
+        const chg=getChange(s.ticker), ret=calcStockReturn(s.ticker);
+        return `<tr>
+          <td><span class="color-dot" style="background:${PIE_COLORS[i%12]};display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;"></span>
+            <b class="ticker-tag">${s.ticker}</b><br>
+            <span style="color:var(--muted);font-size:11px;">${STOCKS.find(x=>x.t===s.ticker)?.n||''}</span></td>
+          <td><span class="sector-badge">${STOCKS.find(x=>x.t===s.ticker)?.s||''}</span></td>
+          <td><span class="tag tag-gold">${s.alloc}%</span></td>
+          <td class="ticker-tag">${fmtP(getPrice(s.ticker))}</td>
+          <td class="${chg>=0?'pos':'neg'}">${fmt(chg)}</td>
+          <td class="${ret>=0?'pos':'neg'}" style="font-weight:600;">${fmt(ret)}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+function calcPortfolioReturn() {
+  if (!state.portfolioLocked || !state.portfolio.length) return 0;
+  return state.portfolio.reduce((s,x)=>s+(x.alloc/100)*calcStockReturn(x.ticker),0);
+}
+function calcStockReturn(t) {
+  const now = getPrice(t), start = state.portfolioStartValues[t]||now;
+  return ((now-start)/start)*100;
+}
+function getBest() {
+  if (!state.portfolio.length) return {t:'—',r:0};
+  return state.portfolio.map(s=>({t:s.ticker,r:calcStockReturn(s.ticker)})).sort((a,b)=>b.r-a.r)[0];
+}
+function getWorst() {
+  if (!state.portfolio.length) return {t:'—',r:0};
+  return state.portfolio.map(s=>({t:s.ticker,r:calcStockReturn(s.ticker)})).sort((a,b)=>a.r-b.r)[0];
+}
+
+function drawPieChart() {
+  const canvas = document.getElementById('pieChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,220,220);
+
+  if (!state.portfolio.length) {
+    ctx.fillStyle='rgba(28,28,44,0.8)';
+    ctx.beginPath(); ctx.arc(110,110,100,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(246,195,36,0.2)';
+    ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(110,110,100,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(246,195,36,0.4)';
+    ctx.font='13px DM Sans'; ctx.textAlign='center';
+    ctx.fillText('Add stocks',110,106);
+    ctx.fillText('to build your pie',110,124);
+    return;
+  }
+
+  const total = state.portfolio.reduce((s,x)=>s+x.alloc,0)||1;
+  let angle = -Math.PI/2;
+  state.portfolio.forEach((s,i)=>{
+    const slice=(s.alloc/total)*Math.PI*2;
+    ctx.beginPath(); ctx.moveTo(110,110);
+    ctx.arc(110,110,100,angle,angle+slice);
+    ctx.closePath();
+    ctx.fillStyle=PIE_COLORS[i%12];
+    ctx.fill();
+    ctx.strokeStyle='rgba(11,11,18,0.8)';
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+    angle+=slice;
+  });
+
+  // Donut hole
+  ctx.beginPath(); ctx.arc(110,110,46,0,Math.PI*2);
+  const grad=ctx.createRadialGradient(110,110,20,110,110,46);
+  grad.addColorStop(0,'#0B0B12'); grad.addColorStop(1,'#13131A');
+  ctx.fillStyle=grad; ctx.fill();
+
+  // Centre text
+  ctx.fillStyle='#F4F4F8';
+  ctx.font='600 20px DM Mono'; ctx.textAlign='center';
+  ctx.fillText(state.portfolio.length,110,113);
+  ctx.fillStyle='rgba(246,195,36,0.6)';
+  ctx.font='11px DM Sans';
+  ctx.fillText('stocks',110,128);
+}
+
+function handlePickerSearch(q) {
+  const el = document.getElementById('pikerResults');
+  if (!el) return;
+  if (!q.trim()) { el.innerHTML=''; return; }
+  const results = STOCKS.filter(s=>
+    s.t.toLowerCase().includes(q.toLowerCase()) ||
+    s.n.toLowerCase().includes(q.toLowerCase())
+  ).slice(0,10);
+  if (!results.length) { el.innerHTML=`<div style="padding:10px;color:var(--muted);font-size:13px;">No results</div>`; return; }
+  el.innerHTML=`<div class="search-results">${results.map(s=>{
+    const p=getPrice(s.t),chg=getChange(s.t);
+    const added=state.portfolio.some(x=>x.ticker===s.t);
+    return `<div class="search-item">
+      <div><span class="stock-ticker">${s.t}</span>
+        <span class="sector-badge" style="margin-left:6px;">${s.s}</span>
+        <div class="stock-name">${s.n}</div></div>
+      <div style="text-align:right;display:flex;align-items:center;gap:8px;">
+        <div><div class="stock-price">${fmtP(p)}</div>
+          <div class="stock-chg ${chg>=0?'pos':'neg'}" style="font-size:11px;">${fmt(chg)}</div></div>
+        ${added
+          ? `<span style="font-size:11px;color:var(--lfc-gold);">✓ Added</span>`
+          : `<button class="add-btn" onclick="addStock('${s.t}')">+ Add</button>`}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function addStock(ticker) {
+  if (state.portfolioLocked) return;
+  if (state.portfolio.some(x=>x.ticker===ticker)) return;
+  const n = state.portfolio.length;
+  const base = Math.floor(100/(n+1));
+  state.portfolio.forEach(x=>x.alloc=base);
+  state.portfolio.push({ticker, alloc: 100-base*n});
+  normalizeAlloc();
+  renderPortfolio();
+}
+function removeStock(i) { state.portfolio.splice(i,1); normalizeAlloc(); renderPortfolio(); }
+function clearPortfolio() { state.portfolio=[]; renderPortfolio(); }
+function updateAlloc(i,v) {
+  state.portfolio[i].alloc=parseInt(v);
+  renderSelectedStocks();
+  drawPieChart();
+  updateAllocStatus();
+}
+function normalizeAlloc() {
+  const n=state.portfolio.length; if(!n) return;
+  const base=Math.floor(100/n);
+  state.portfolio.forEach((x,i)=>x.alloc=i<n-1?base:100-base*(n-1));
+}
+function lockPortfolio() {
+  const total=state.portfolio.reduce((s,x)=>s+x.alloc,0);
+  if (Math.abs(total-100)>2){alert('Allocations must total 100%! Current: '+total+'%');return;}
+  state.portfolioLocked=true;
+  state.portfolioStartDate=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  state.portfolio.forEach(s=>state.portfolioStartValues[s.ticker]=getPrice(s.ticker));
+  renderPortfolio();
+}
+function unlockPortfolio() {
+  if(!confirm('Rebuild portfolio? This resets return tracking.')) return;
+  state.portfolioLocked=false; state.portfolioStartValues={}; state.portfolioStartDate=null;
+  renderPortfolio();
+}
+
+/* ============================================================
+   SINGLE PLAYER — vs S&P 500
+   ============================================================ */
+function renderSingleplayer() {
+  const el = document.getElementById('page-singleplayer');
+  if (!state.portfolioLocked) {
+    el.innerHTML=`<div class="card"><div class="empty-state">
+      <div class="icon">📈</div>
+      <h3>Lock your portfolio first</h3>
+      <p>Build and lock at least 4 stocks to compete against the S&P 500</p>
+      <button class="btn btn-primary" onclick="showPage('portfolio')">Build Portfolio →</button>
+    </div></div>`;
+    return;
+  }
+  const portRet=calcPortfolioReturn(), sp=state.sp500Return, diff=portRet-sp;
+  const maxAbs=Math.max(Math.abs(portRet),Math.abs(sp),5);
+  const portW=Math.max(6,(Math.abs(portRet)/maxAbs)*200);
+  const sp500W=Math.max(6,(Math.abs(sp)/maxAbs)*200);
+
+  el.innerHTML=`
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Your Return</div><div class="stat-val ${portRet>=0?'pos':'neg'}">${fmt(portRet)}</div></div>
+      <div class="stat-card"><div class="stat-label">S&P 500 (SPY)</div><div class="stat-val ${sp>=0?'pos':'neg'}">${fmt(sp)}</div></div>
+      <div class="stat-card"><div class="stat-label">Your Edge</div><div class="stat-val ${diff>=0?'pos':'neg'}">${fmt(diff)}</div></div>
+      <div class="stat-card"><div class="stat-label">Verdict</div><div class="stat-val gold" style="font-size:1.1rem;margin-top:4px;">
+        ${diff>10?'🏆 CRUSHING IT':diff>3?'📈 Beating it':diff>0?'🤏 Just ahead':'📉 Under market'}
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Head to Head · Since ${state.portfolioStartDate}</div>
+      <div style="margin:1rem 0 1.5rem;">
+        <div class="vs-bar">
+          <span class="bar-name">Your Portfolio</span>
+          <div class="bar-fill" style="width:${portW}px;background:${portRet>=0?'var(--green)':'var(--red)'}"></div>
+          <span class="bar-label ${portRet>=0?'pos':'neg'}">${fmt(portRet)}</span>
+        </div>
+        <div class="vs-bar">
+          <span class="bar-name">S&P 500 (SPY)</span>
+          <div class="bar-fill" style="width:${sp500W}px;background:#60A5FA"></div>
+          <span class="bar-label" style="color:#60A5FA">${fmt(sp)}</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="card-title" style="margin-top:0.75rem;">Performance Chart (30 days simulated)</div>
+      <div style="position:relative;height:190px;">
+        <canvas id="perfChart" style="width:100%;height:190px;"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Stock Contributions</div>
+      <table class="league-table">
+        <thead><tr><th>Stock</th><th>Weight</th><th>Today's Chg</th><th>Season Return</th><th>Contribution</th></tr></thead>
+        <tbody>${state.portfolio.map((s,i)=>{
+          const chg=getChange(s.ticker),ret=calcStockReturn(s.ticker),contrib=(s.alloc/100)*ret;
+          return `<tr><td>
+            <span class="color-dot" style="background:${PIE_COLORS[i%12]};display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;"></span>
+            <b class="ticker-tag">${s.ticker}</b>
+          </td>
+          <td>${s.alloc}%</td>
+          <td class="${chg>=0?'pos':'neg'}">${fmt(chg)}</td>
+          <td class="${ret>=0?'pos':'neg'}" style="font-weight:600;">${fmt(ret)}</td>
+          <td class="${contrib>=0?'pos':'neg'}">${fmt(contrib)}</td></tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+  `;
+  setTimeout(()=>drawPerfChart('perfChart',genHistory()),80);
+}
+
+function genHistory() {
+  let p=100,s=100; const port=[],sp500=[];
+  for(let i=0;i<30;i++){
+    p*=(1+(Math.random()-0.44)*0.018); s*=(1+(Math.random()-0.46)*0.012);
+    port.push(p); sp500.push(s);
+  }
+  return {port,sp500};
+}
+
+function drawPerfChart(id, data) {
+  const canvas=document.getElementById(id); if(!canvas) return;
+  const W=canvas.parentElement.offsetWidth||700; canvas.width=W; canvas.height=190;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,190);
+  const all=[...data.port,...data.sp500];
+  const minV=Math.min(...all)*0.996, maxV=Math.max(...all)*1.004;
+  const n=data.port.length;
+  const toX=i=>(i/(n-1))*(W-32)+16;
+  const toY=v=>175-((v-minV)/(maxV-minV))*155+8;
+
+  // Grid
+  for(let i=0;i<4;i++){
+    ctx.strokeStyle='rgba(246,195,36,0.05)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(16,20+i*46); ctx.lineTo(W-16,20+i*46); ctx.stroke();
+  }
+  // Baseline 100
+  const y100=toY(100);
+  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(16,y100); ctx.lineTo(W-16,y100); ctx.stroke();
+  ctx.setLineDash([]);
+
+  function drawLine(vals,col,fill){
+    if(fill){
+      ctx.beginPath();
+      vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+      ctx.lineTo(toX(n-1),190); ctx.lineTo(toX(0),190); ctx.closePath();
+      const g=ctx.createLinearGradient(0,toY(Math.max(...vals)),0,190);
+      g.addColorStop(0,col+'44'); g.addColorStop(1,col+'00');
+      ctx.fillStyle=g; ctx.fill();
+    }
+    ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=2.5;
+    vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+    ctx.stroke();
+  }
+
+  const portFinal=data.port[n-1];
+  const portCol=portFinal>=100?'#22C55E':'#EF4444';
+  drawLine(data.sp500,'#60A5FA',false);
+  drawLine(data.port,portCol,true);
+
+  // Legend
+  [[portCol,'Your Portfolio'],[' #60A5FA','S&P 500']].forEach(([c,label],i)=>{
+    ctx.fillStyle=c.trim(); ctx.fillRect(W-140,12+i*16,14,3);
+    ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='11px DM Sans'; ctx.textAlign='left';
+    ctx.fillText(label,W-122,16+i*16);
+  });
+}
+
+/* ============================================================
+   LEAGUES PAGE
+   ============================================================ */
+function renderLeagues() {
+  const el=document.getElementById('page-leagues');
+  el.innerHTML=`
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="tabMyLeagues" onclick="leagueTab('my')">My Leagues</button>
+      <button class="sub-tab" id="tabCreate" onclick="leagueTab('create')">➕ Create</button>
+      <button class="sub-tab" id="tabJoin"   onclick="leagueTab('join')">🔗 Join</button>
+    </div>
+    <div id="leagueBody"></div>
+  `;
+  leagueTab('my');
+}
+
+function leagueTab(tab) {
+  document.querySelectorAll('.sub-tab').forEach(b=>b.classList.remove('active'));
+  const map={my:'tabMyLeagues',create:'tabCreate',join:'tabJoin'};
+  document.getElementById(map[tab]).classList.add('active');
+  const el=document.getElementById('leagueBody');
+
+  if (tab==='my') {
+    const leagues=Object.values(state.leagues);
+    if (!leagues.length) {
+      el.innerHTML=`<div class="card"><div class="empty-state">
+        <div class="icon">🏆</div>
+        <h3>No leagues yet</h3>
+        <p>Create one and share the code with your mates.<br>Highest returns wins — just like FPL but for stocks.</p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button class="btn btn-primary" onclick="leagueTab('create')">Create League</button>
+          <button class="btn btn-secondary" onclick="leagueTab('join')">Join League</button>
+        </div>
+      </div></div>`;
+      return;
+    }
+    el.innerHTML=leagues.map(l=>renderLeagueCard(l)).join('');
+    return;
+  }
+
+  if (tab==='create') {
+    el.innerHTML=`<div class="card">
+      <div class="card-title">Create New League</div>
+      <div class="form-group">
+        <label class="form-label">League Name</label>
+        <input class="form-input" id="lName" placeholder="e.g. The Trading Floor">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input class="form-input" id="lOwner" placeholder="e.g. Aryan">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Season Duration</label>
+        <select class="form-input" id="lDur">
+          <option value="7">1 Week</option>
+          <option value="30" selected>1 Month</option>
+          <option value="90">3 Months</option>
+          <option value="180">6 Months</option>
+          <option value="365">1 Year</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="createLeague()">Create & Get Invite Code</button>
+    </div>`;
+    return;
+  }
+
+  if (tab==='join') {
+    el.innerHTML=`<div class="card">
+      <div class="card-title">Join a League</div>
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input class="form-input" id="jName" placeholder="e.g. Jamie">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Invite Code</label>
+        <div class="league-code-input">
+          <input class="form-input" id="jCode" placeholder="e.g. TF4829"
+            maxlength="6" style="font-family:DM Mono;font-size:1.1rem;letter-spacing:4px;text-transform:uppercase;">
+          <button class="btn btn-primary" onclick="joinLeague()">Join →</button>
+        </div>
+      </div>
+      <div style="background:rgba(246,195,36,0.06);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-top:1rem;">
+        <div style="font-size:12px;color:var(--lfc-gold);font-weight:600;margin-bottom:6px;">💡 How it works</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+          1. Build your portfolio on the Portfolio tab<br>
+          2. Lock it in<br>
+          3. Join a league with a code from your mate<br>
+          4. Highest returns at season end wins 🏆
+        </div>
+      </div>
+    </div>`;
+  }
+}
+
+function renderLeagueCard(league) {
+  const members=Object.values(league.members||{});
+  const sorted=[...members].sort((a,b)=>(b.ret||0)-(a.ret||0));
+  return `<div class="card" style="margin-bottom:1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;">
+      <div>
+        <div style="font-size:1.1rem;font-weight:600;margin-bottom:3px;">${league.name}</div>
+        <div style="color:var(--muted);font-size:12px;">
+          Code: <span class="ticker-tag" style="color:var(--lfc-gold);">${league.code}</span>
+          · ${members.length} player${members.length!==1?'s':''} · Started ${league.startDate}
+        </div>
+      </div>
+      <span class="tag tag-gold">${league.duration}d season</span>
+    </div>
+    <table class="league-table">
+      <thead><tr><th>#</th><th>Player</th><th>Top Picks</th><th>Return</th></tr></thead>
+      <tbody>${sorted.map((m,i)=>{
+        const medals=['🥇','🥈','🥉'];
+        const ret=m.ret!=null?m.ret:(Math.random()*30-10);
+        return `<tr class="${m.isMe?'me':''}">
+          <td><span class="rank-num ${i===0?'gold':i===1?'silver':i===2?'bronze':''}">${medals[i]||('#'+(i+1))}</span></td>
+          <td class="player-name">${m.name}${m.isMe?' <span style="font-size:11px;color:var(--lfc-gold);">(you)</span>':''}</td>
+          <td><div class="player-pie">${(m.portfolio||[]).slice(0,4).map(t=>`<span class="mini-tag">${t}</span>`).join('')}</div></td>
+          <td class="${ret>=0?'pos':'neg'}" style="font-weight:600;font-family:'DM Mono',monospace;">${fmt(ret)}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+    <div style="margin-top:1rem;display:flex;gap:8px;">
+      <button class="btn btn-secondary" style="font-size:12px;padding:7px 14px;" onclick="navigator.clipboard.writeText('${league.code}').then(()=>alert('Code copied!'))">📋 Copy Code</button>
+      <button class="btn btn-secondary" style="font-size:12px;padding:7px 14px;color:var(--red);border-color:rgba(239,68,68,0.3);" onclick="leaveLeague('${league.code}')">Leave</button>
+    </div>
+  </div>`;
+}
+
+function createLeague() {
+  const name=document.getElementById('lName')?.value?.trim();
+  const owner=document.getElementById('lOwner')?.value?.trim();
+  const duration=document.getElementById('lDur')?.value;
+  if(!name||!owner){alert('Please fill in all fields');return;}
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  state.leagues[code]={
+    code, name,
+    duration:parseInt(duration),
+    startDate:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),
+    members:{
+      [owner.toLowerCase()]:{
+        name:owner, isMe:true,
+        portfolio:state.portfolio.map(x=>x.ticker),
+        ret:state.portfolioLocked?calcPortfolioReturn():0
+      }
+    }
+  };
+  saveLeagues();
+  document.getElementById('leagueBody').innerHTML=`<div class="card" style="text-align:center;">
+    <div style="font-size:2.5rem;margin-bottom:0.75rem;">🎉</div>
+    <div style="font-size:1.3rem;font-weight:600;margin-bottom:0.5rem;">"${name}" is live!</div>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:1rem;">Share this code with your mates:</div>
+    <div class="invite-code">${code}</div>
+    <div style="color:var(--muted);font-size:12px;margin-bottom:1.5rem;">They enter this code on the Join tab</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-primary" onclick="leagueTab('my')">View My Leagues</button>
+      <button class="btn btn-secondary" onclick="navigator.clipboard.writeText('${code}').then(()=>alert('Copied!'))">📋 Copy Code</button>
+    </div>
+  </div>`;
+}
+
+function joinLeague() {
+  const name=document.getElementById('jName')?.value?.trim();
+  const code=document.getElementById('jCode')?.value?.trim().toUpperCase();
+  if(!name||!code){alert('Please fill in all fields');return;}
+  let league=state.leagues[code];
+  if(!league){
+    league={
+      code, name:`League ${code}`, duration:30,
+      startDate:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),
+      members:{
+        'demo1':{name:'Alex',   portfolio:['AAPL','NVDA','MSFT','META'],ret:12.4},
+        'demo2':{name:'Sarah',  portfolio:['TSLA','AMZN','GOOGL','NFLX'],ret:8.7},
+        'demo3':{name:'Marcus', portfolio:['JPM','V','BAC','GS'],ret:-2.1},
+        'demo4':{name:'Priya',  portfolio:['ENPH','FSLR','PLTR','CRWD'],ret:15.9},
+      }
+    };
+  }
+  league.members[name.toLowerCase()]={
+    name, isMe:true,
+    portfolio:state.portfolio.map(x=>x.ticker),
+    ret:state.portfolioLocked?calcPortfolioReturn():0
+  };
+  state.leagues[code]=league;
+  saveLeagues();
+  document.getElementById('leagueBody').innerHTML=`<div class="card" style="text-align:center;">
+    <div style="font-size:2rem;margin-bottom:0.5rem;">✅</div>
+    <div style="font-size:1.2rem;font-weight:600;margin-bottom:0.5rem;">You're in "${league.name}"!</div>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:1.5rem;">May the best stock picker win. YNWA 🔴</div>
+    <button class="btn btn-primary" onclick="leagueTab('my')">View League →</button>
+  </div>`;
+}
+
+function leaveLeague(code) {
+  if(!confirm('Leave this league?')) return;
+  delete state.leagues[code]; saveLeagues(); renderLeagues();
+}
+
+/* ============================================================
+   EXPLORE PAGE
+   ============================================================ */
+function renderExplore() {
+  const el=document.getElementById('page-explore');
+  const sectors=[...new Set(STOCKS.map(s=>s.s))].sort();
+  window._eSector='All'; window._eQuery='';
+  el.innerHTML=`
+    <div class="card">
+      <div class="card-title">🔍 Explore ${STOCKS.length}+ Stocks</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="eSearch" placeholder="Search ticker or company…"
+          oninput="window._eQuery=this.value;drawExplore()">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1rem;" id="eSectors">
+        ${['All',...sectors].map(s=>`<button class="sub-tab ${s==='All'?'active':''}" data-s="${s}"
+          onclick="window._eSector='${s}';document.querySelectorAll('#eSectors .sub-tab').forEach(b=>b.classList.remove('active'));this.classList.add('active');drawExplore()">${s}</button>`).join('')}
+      </div>
+      <div id="eTable"></div>
+    </div>
+  `;
+  drawExplore();
+}
+
+function drawExplore() {
+  const q=(window._eQuery||'').toLowerCase(), sec=window._eSector||'All';
+  const res=STOCKS.filter(s=>{
+    const mQ=!q||s.t.toLowerCase().includes(q)||s.n.toLowerCase().includes(q);
+    const mS=sec==='All'||s.s===sec;
+    return mQ&&mS;
+  }).slice(0,100);
+  const el=document.getElementById('eTable'); if(!el) return;
+  el.innerHTML=`<div style="color:var(--muted);font-size:12px;margin-bottom:8px;">${res.length} results</div>
+  <div class="scrollable">
+  <table class="league-table" style="font-size:13px;">
+    <thead><tr><th>Ticker</th><th>Company</th><th>Sector</th><th>Price</th><th>Change</th><th></th></tr></thead>
+    <tbody>${res.map(s=>{
+      const p=getPrice(s.t),chg=getChange(s.t);
+      const added=state.portfolio.some(x=>x.ticker===s.t);
+      return `<tr>
+        <td class="ticker-tag" style="color:var(--lfc-gold)">${s.t}</td>
+        <td style="max-width:160px;color:var(--text)">${s.n}</td>
+        <td><span class="sector-badge">${s.s}</span></td>
+        <td class="ticker-tag">${fmtP(p)}</td>
+        <td class="${chg>=0?'pos':'neg'}">${fmt(chg)}</td>
+        <td>${added
+          ? `<span style="font-size:11px;color:var(--lfc-gold);">✓ In pie</span>`
+          : `<button class="add-btn" onclick="addFromExplore('${s.t}')">+ Add</button>`}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+function addFromExplore(t) {
+  if(state.portfolioLocked){alert('Portfolio is locked — rebuild to make changes.');return;}
+  addStock(t); drawExplore();
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+renderPortfolio();
+
+// Fetch SPY for S&P baseline
+(async()=>{
+  const d=await fetchPrice('SPY');
+  if(d) state.sp500Return=d.change;
+})();
+
+// Auto-refresh every 90s
+setInterval(()=>{
+  const tickers=state.portfolio.map(x=>x.ticker);
+  if(tickers.length) refreshPrices(tickers);
+},90000);
+</script>
+</body>
+</html>
